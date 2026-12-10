@@ -5,11 +5,30 @@ import { Blob } from "./Blob.tsx";
 import { HUMEURS } from "./apparence.ts";
 import type { Humeur } from "./apparence.ts";
 import { estUnGlisser } from "./drag.ts";
+import { etatActuel, surHumeur } from "./pont.ts";
 
 export function App() {
   const [humeur, setHumeur] = useState<Humeur>("content");
   const [sursaut, setSursaut] = useState(0);
   const appui = useRef<{ x: number; y: number } | null>(null);
+
+  // Humeur réelle : lue au démarrage, puis à chaque changement signalé par Rust.
+  useEffect(() => {
+    let fini = false;
+    let arreter: (() => void) | undefined;
+    // S'abonner d'abord, lire ensuite : aucun changement ne peut passer entre les deux.
+    void surHumeur(setHumeur)
+      .then((f) => {
+        if (fini) f();
+        else arreter = f;
+        return etatActuel();
+      })
+      .then((e) => !fini && setHumeur(e.humeur));
+    return () => {
+      fini = true;
+      arreter?.();
+    };
+  }, []);
 
   // En développement, les touches 1 à 7 forcent une humeur pour régler les apparences.
   useEffect(() => {

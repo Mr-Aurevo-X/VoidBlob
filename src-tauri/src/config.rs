@@ -1,0 +1,96 @@
+//! Fichiers locaux de VoidBlob, dans le dossier de configuration de l'app
+//! (%APPDATA%\be.voidblob.desktop) : les seuils et l'état de la fenêtre.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::humeur::Seuils;
+
+pub const SEUILS_DEFAUT: &str = include_str!("../seuils.json");
+
+/// Lit `seuils.json`, ou le crée avec les valeurs par défaut s'il n'existe pas.
+/// En cas d'erreur de lecture, on garde les valeurs par défaut : le blob ne doit jamais planter pour ça.
+pub fn charger_seuils(dossier: &Path) -> Seuils {
+    let chemin = dossier.join("seuils.json");
+    match fs::read_to_string(&chemin) {
+        Ok(texte) => serde_json::from_str(&texte).unwrap_or_else(|e| {
+            eprintln!("seuils.json illisible ({e}), valeurs par défaut utilisées");
+            Seuils::default()
+        }),
+        Err(_) => {
+            let _ = fs::create_dir_all(dossier).and_then(|_| fs::write(&chemin, SEUILS_DEFAUT));
+            Seuils::default()
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Taille {
+    Petit,
+    #[default]
+    Moyen,
+    Grand,
+}
+
+impl Taille {
+    /// Côté de la fenêtre du blob, en pixels logiques.
+    pub fn cote(self) -> f64 {
+        match self {
+            Taille::Petit => 112.0,
+            Taille::Moyen => 160.0,
+            Taille::Grand => 220.0,
+        }
+    }
+}
+
+/// Ce qui est retenu d'un lancement à l'autre.
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug, Default)]
+#[serde(default)]
+pub struct EtatFenetre {
+    /// Position physique du coin haut gauche du blob.
+    pub position: Option<(i32, i32)>,
+    pub taille: Taille,
+}
+
+pub fn chemin_etat(dossier: &Path) -> PathBuf {
+    dossier.join("fenetre.json")
+}
+
+pub fn charger_etat(dossier: &Path) -> EtatFenetre {
+    fs::read_to_string(chemin_etat(dossier))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+pub fn enregistrer_etat(dossier: &Path, etat: &EtatFenetre) {
+    if let Ok(texte) = serde_json::to_string_pretty(etat) {
+        let _ = fs::create_dir_all(dossier).and_then(|_| fs::write(chemin_etat(dossier), texte));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn un_etat_absent_ou_abime_donne_les_valeurs_par_defaut() {
+        let dossier = std::env::temp_dir().join("voidblob-test-inexistant-42");
+        assert_eq!(charger_etat(&dossier), EtatFenetre::default());
+        let e: EtatFenetre = serde_json::from_str(r#"{"taille":"grand"}"#).unwrap();
+        assert_eq!(e.taille, Taille::Grand);
+        assert_eq!(e.position, None);
+    }
+
+    #[test]
+    fn aller_retour_de_l_etat() {
+        let dossier = std::env::temp_dir().join(format!("voidblob-test-{}", std::process::id()));
+        let e = EtatFenetre { position: Some((10, -20)), taille: Taille::Petit };
+        enregistrer_etat(&dossier, &e);
+        assert_eq!(charger_etat(&dossier), e);
+        let _ = fs::remove_dir_all(dossier);
+    }
+}

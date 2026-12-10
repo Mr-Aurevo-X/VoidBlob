@@ -1,0 +1,16 @@
+{
+  "_aide": "Seuils de VoidBlob. Durées en secondes, pourcentages de 0 à 100. Supprime ce fichier pour revenir aux valeurs par défaut.",
+  "ram_pct": 85,
+  "ram_duree_s": 60,
+  "cpu_pct": 85,
+  "cpu_duree_s": 60,
+  "disque_pct": 90,
+  "disque_duree_s": 0,
+  "ennui_inactif_s": 300,
+  "sommeil_inactif_s": 1200,
+  "nuit_debut_h": 0,
+  "nuit_fin_h": 6,
+  "retombee_s": 30,
+  "hysteresis_pct": 5,
+  "sortie_jeu_s": 10
+}

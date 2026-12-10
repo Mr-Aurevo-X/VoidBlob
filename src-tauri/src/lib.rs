@@ -1,9 +1,25 @@
+mod capteurs;
+mod config;
+mod humeur;
+mod mesure;
 mod position;
 
-use tauri::{Manager, PhysicalPosition};
+use tauri::{AppHandle, Manager, PhysicalPosition, State};
+
+use humeur::Humeur;
+use mesure::{EtatPartage, Instantane};
+
+#[tauri::command]
+fn etat_actuel(etat: State<'_, EtatPartage>) -> Instantane {
+    etat.instantane.lock().map(|i| *i).unwrap_or_default()
+}
+
+fn humeur_changee(_app: &AppHandle, _ancienne: Humeur, _nouvelle: Humeur) {}
 
 pub fn run() {
     tauri::Builder::default()
+        .manage(EtatPartage::default())
+        .invoke_handler(tauri::generate_handler![etat_actuel])
         .setup(|app| {
             let fenetre = app
                 .get_webview_window("main")
@@ -20,6 +36,10 @@ pub fn run() {
                 fenetre.set_position(PhysicalPosition::new(x, y))?;
             }
             fenetre.show()?;
+
+            let dossier = app.path().app_config_dir()?;
+            let seuils = config::charger_seuils(&dossier);
+            mesure::demarrer(app.handle().clone(), seuils, humeur_changee);
             Ok(())
         })
         .run(tauri::generate_context!())
