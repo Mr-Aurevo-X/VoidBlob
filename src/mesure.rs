@@ -1,19 +1,16 @@
 //! Boucle de mesure : toutes les 5 s, dans un thread à part qui dort le reste du temps.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
-
-use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
 
 use crate::capteurs::Capteurs;
 use crate::humeur::{evaluer, Humeur, Lissage, Mesure, Seuils};
 
 pub const PERIODE: Duration = Duration::from_secs(5);
 
-/// Dernier état connu, lu par l'interface au clic (commande `etat_actuel`).
-#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+/// Dernier état connu, lu au clic pour la bulle.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Instantane {
     pub humeur: Humeur,
     pub cpu: Option<f32>,
@@ -41,16 +38,14 @@ impl Instantane {
     }
 }
 
-#[derive(Default)]
-pub struct EtatPartage {
-    pub instantane: Mutex<Instantane>,
-}
+pub type Partage = Arc<Mutex<Instantane>>;
 
-/// Démarre la boucle. `changement` est appelé (dans le thread de mesure) à chaque nouvelle humeur,
-/// `tic` à chaque tour.
-pub fn demarrer(app: AppHandle, seuils: Seuils, changement: fn(&AppHandle, Humeur, Humeur), tic: fn(&AppHandle)) {
+/// Démarre la boucle dans un thread à part. `changement` est appelé (dans ce thread) à chaque
+/// nouvelle humeur.
+pub fn demarrer(seuils: Seuils, partage: Partage, changement: impl Fn(Humeur) + Send + 'static) {
     thread::Builder::new()
         .name("mesures".into())
+        .stack_size(256 * 1024)
         .spawn(move || {
             let mut capteurs = Capteurs::new();
             let mut lissage = Lissage::default();
@@ -61,23 +56,18 @@ pub fn demarrer(app: AppHandle, seuils: Seuils, changement: fn(&AppHandle, Humeu
                 // Après une mise en veille du PC, on ne compte pas les heures passées comme une durée d'alerte.
                 let dt = if premier { 0 } else { precedent.elapsed().as_secs().min(3 * PERIODE.as_secs()) };
                 precedent = Instant::now();
-                premier = false;
 
                 let m = if humeur == Humeur::VeilleJeu { capteurs.mesurer_en_jeu() } else { capteurs.mesurer() };
                 let (l, nouvelle) = evaluer(lissage, &m, dt, &seuils);
                 lissage = l;
-                if let Some(partage) = app.try_state::<EtatPartage>() {
-                    if let Ok(mut i) = partage.instantane.lock() {
-                        *i = i.avec(nouvelle, &m);
-                    }
+                if let Ok(mut i) = partage.lock() {
+                    *i = i.avec(nouvelle, &m);
                 }
-                if nouvelle != humeur {
-                    let ancienne = humeur;
+                if nouvelle != humeur || premier {
                     humeur = nouvelle;
-                    let _ = app.emit("humeur", humeur);
-                    changement(&app, ancienne, humeur);
+                    changement(humeur);
                 }
-                tic(&app);
+                premier = false;
                 thread::sleep(PERIODE);
             }
         })

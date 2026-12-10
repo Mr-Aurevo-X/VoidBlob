@@ -8,6 +8,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::humeur::Seuils;
 
+/// Dossier des fichiers de l'utilisateur (le même que celui de la version Tauri, pour garder ses réglages).
+pub fn dossier() -> PathBuf {
+    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    base.join("be.voidblob.desktop")
+}
+
 pub const SEUILS_DEFAUT: &str = include_str!("../seuils.json");
 
 /// Lit `seuils.json`, ou le crée avec les valeurs par défaut s'il n'existe pas.

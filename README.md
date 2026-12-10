@@ -4,55 +4,62 @@ Un Tamagotchi pour PC : une petite boule lumineuse Void Glow qui vit dans un coi
 
 Cahier des charges : `docs/SPEC.md`. Nom provisoire, à changer librement.
 
-## État : v0.1
+## État : v0.1, rendu natif
 
-- Fenêtre sans bordure, transparente, toujours au-dessus, en bas à droite. On la déplace en la glissant ; la position et la taille sont retenues.
-- Blob dessiné en SVG : corps organique qui respire, yeux qui clignent, bouche, sourcils, joues, « z z z ». Couleur interpolée entre cyan `#6a9bb8` et rouge `#e03545`.
-- 7 humeurs : content, gonflé (RAM), essoufflé (CPU), affamé (disque), ennuyé (inactif), endormi (inactif longtemps ou la nuit), veille de jeu (plein écran). Transitions douces (~550 ms).
-- Mesures toutes les 5 s dans un thread Rust. Humeur calculée par une fonction pure avec lissage (une alerte doit durer pour s'allumer, et retomber sous le seuil moins une marge pour s'éteindre). L'interface ne reçoit un événement que quand l'humeur change.
-- Clic : sursaut et bulle d'une phrase avec le vrai chiffre. Elle se ferme après 6 s ou au clic suivant.
-- Icône de notification : afficher / cacher (aussi au clic gauche sur l'icône), taille petit / moyen / grand, quitter.
+- Un seul exécutable Rust d'environ 0,8 Mo, sans webview. La fenêtre est une fenêtre Windows « superposée » : chaque pixel a sa propre transparence, et les zones vides laissent passer les clics vers ce qui est dessous.
+- La fenêtre est toujours au-dessus, en bas à droite. On la déplace en la glissant ; la position et la taille sont retenues. Un second lancement s'arrête tout seul.
+- Blob dessiné en code avec tiny-skia (allure « Void Glow ») :
+  - un cœur lumineux, un liseré clair, un reflet et un halo ;
+  - un corps organique qui respire, des yeux qui clignent, une bouche, des sourcils, des joues, des « z z z ».
+  - Sa couleur est interpolée entre le cyan `#6a9bb8` et le rouge `#e03545`.
+- 7 humeurs : content, gonflé (RAM), essoufflé (CPU), affamé (disque), ennuyé (inactif), endormi (inactif longtemps ou la nuit), veille de jeu (plein écran). Les transitions sont douces (~550 ms).
+- Les mesures sont prises toutes les 5 s dans un thread à part. L'humeur est calculée par une fonction pure avec lissage : une alerte doit durer pour s'allumer, et retomber sous le seuil moins une marge pour s'éteindre. La fenêtre n'est prévenue que quand l'humeur change.
+- **Clic** : le blob sursaute et une bulle affiche une phrase avec le vrai chiffre. Elle se ferme après 6 s ou au clic suivant. Le texte utilise la police Segoe UI de Windows, chargée seulement pendant que la bulle est ouverte.
+- **Veille de jeu** : quand une application est en plein écran, la fenêtre se cache et l'animation s'arrête. Seuls le plein écran et l'heure sont encore mesurés. Le blob revient 10 s après la sortie.
+- **Icône de notification**, dessinée elle aussi en code : un clic gauche affiche ou cache le blob. Le clic droit ouvre un menu (afficher ou cacher, taille petit / moyen / grand, quitter).
 
 ## Fichiers de l'utilisateur
 
 Dans `%APPDATA%\be.voidblob.desktop\` :
 
-- `seuils.json` : les seuils des humeurs, créé au premier lancement (modèle : `src-tauri/seuils.json`). Un champ absent prend sa valeur par défaut ; un fichier illisible est ignoré.
+- `seuils.json` : les seuils des humeurs, créé au premier lancement (modèle : `seuils.json` à la racine). Un champ absent prend sa valeur par défaut ; un fichier illisible est ignoré.
 - `fenetre.json` : position et taille du blob.
 
 ## Commandes
 
 | Commande | Rôle |
 | --- | --- |
-| `npm run dev` | lance l'app en développement (Tauri + Vite sur le port 1430) ; les touches 1 à 7 forcent une humeur |
-| `npm run build` | vérifie les types et construit l'interface dans `dist/` |
-| `npm run desktop` | construit l'exécutable et l'installateur NSIS |
-| `npm run typecheck` / `lint` / `test` | vérifications séparées |
-| `npm run check` | les trois à la suite |
-| `cargo test` (dans `src-tauri`) | tests Rust ; `cargo test -- --ignored --nocapture` lit en plus les vrais capteurs |
-
-L'icône de l'app (`src-tauri/icons/`) est dessinée en code puis déclinée par `npx tauri icon src-tauri/icons/source/icone.png -o src-tauri/icons`.
+| `cargo run --release` | lance VoidBlob |
+| `cargo build --release` | construit `target/release/voidblob.exe` |
+| `cargo test` | tests (humeurs, géométrie, couleurs, phrases, rendu) |
+| `cargo clippy --all-targets` | vérification du code |
+| `cargo test -- --ignored --nocapture` | lit en plus les vrais capteurs, et écrit `target/apercu.bmp` (les 7 humeurs et la bulle) et `target/variantes.bmp` (allures comparées) |
 
 ## Consommation mesurée
 
-Mesuré le 10 décembre 2026 sur l'exécutable release (`tauri build --no-bundle`), Windows 11, 16 cœurs logiques, écran 3440 × 1440, taille moyenne. Chiffres pour l'app entière : `voidblob.exe` **et** ses 6 processus WebView2. Une minute de mesure après 15 s de chauffe (40 s en veille de jeu).
+Mesures du 10 décembre 2026 sur l'exécutable release :
+- machine : Windows 11, 16 cœurs logiques, écran 3440 × 1440 ;
+- blob en taille moyenne ;
+- une minute de mesure après 15 s de chauffe (40 s en veille de jeu).
 
-- **CPU** : temps processeur cumulé de tous les processus, en pourcentage de la machine entière, comme le Gestionnaire des tâches.
-- **RAM** : « jeu de travail privé », la colonne Mémoire du Gestionnaire des tâches.
+Ce que mesurent les colonnes :
+- **CPU** : temps processeur en pourcentage de la machine entière, comme dans le Gestionnaire des tâches.
+- **RAM privée** : la colonne Mémoire du Gestionnaire des tâches.
+- **Working set** : RAM privée plus les bibliothèques Windows partagées.
 
-| État | Images/s | CPU | RAM privée | dont `voidblob.exe` |
+| État | Images/s | CPU | RAM privée | Working set |
 | --- | --- | --- | --- | --- |
-| Endormi | 12 | 0,31 % | 96 Mo | 11 Mo |
-| Content | 20 | 0,51 % | 96 Mo | 11 Mo |
-| Essoufflé (le plus animé) | 30 | 0,51 % | 99 Mo | 12 Mo |
-| Veille de jeu (fenêtre cachée) | 0 | 0,00 % | 89 Mo | 11 Mo |
+| Endormi | 12 | 0,20 % | 8,5 Mo | 21,6 Mo |
+| Content | 20 | 0,27 % | 8,5 Mo | 21,6 Mo |
+| Essoufflé (le plus animé) | 30 | 0,29 % | 8,5 Mo | 21,6 Mo |
+| Veille de jeu (fenêtre cachée) | 0 | 0,00 % | 8,5 Mo | 21,6 Mo |
 
-- **CPU : dans le budget** (< 1 %), et nul en veille de jeu.
-- **RAM : hors budget.** La spec demande 30 à 60 Mo ; on est à environ 96 Mo. Le binaire Rust ne pèse que 11 Mo, le reste (~85 Mo) vient de WebView2 (processus navigateur, GPU, rendu, utilitaires).
-- Essai non retenu : avec des options de lancement WebView2 (`--disable-gpu --renderer-process-limit=1 --js-flags=--lite-mode`…), la RAM descend à **74 Mo** et le CPU à 0,28 %, transparence intacte. C'est mieux, mais encore au-dessus de 60 Mo.
+**Dans le budget** : la spec demande moins de 1 % de CPU et au plus 60 Mo de RAM.
+
+À titre de comparaison, la première version (Tauri + React + WebView2) demandait 96 Mo de RAM privée répartis sur 7 processus, pour 0,3 à 0,5 % de CPU.
 
 ## Limites connues
 
-- Les zones transparentes de la fenêtre ne laissent pas passer les clics (constaté sous WebView2). La fenêtre est donc serrée autour du blob et ne s'agrandit que le temps de la bulle.
 - Les jeux en « fenêtré sans bordure » ne sont pas toujours vus comme plein écran par Windows. La liste de processus de jeux réglable (SPEC, risque 3) n'est pas encore faite.
-- Le menu de l'icône de notification a été vérifié par les tests et la compilation, et l'icône est bien inscrite par Windows. Il n'a pas été cliqué automatiquement : à vérifier à la main.
+- L'exécutable n'a pas encore d'icône de fichier ni d'installateur : il se lance tel quel.
+- Le menu de l'icône (taille, quitter) a été vérifié par les tests et la compilation, mais pas cliqué à la main. Le clic gauche sur l'icône, lui, a été vérifié en vrai.

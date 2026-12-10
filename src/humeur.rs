@@ -19,6 +19,27 @@ pub enum Humeur {
     VeilleJeu,
 }
 
+impl Humeur {
+    pub const TOUTES: [Humeur; 7] = [
+        Humeur::Content,
+        Humeur::Gonfle,
+        Humeur::Essouffle,
+        Humeur::Affame,
+        Humeur::Ennuye,
+        Humeur::Endormi,
+        Humeur::VeilleJeu,
+    ];
+
+    /// Rang dans [`Humeur::TOUTES`], pour passer l'humeur dans un message Windows.
+    pub fn rang(self) -> usize {
+        Humeur::TOUTES.iter().position(|h| *h == self).unwrap_or(0)
+    }
+
+    pub fn depuis_rang(i: usize) -> Humeur {
+        Humeur::TOUTES.get(i).copied().unwrap_or(Humeur::Content)
+    }
+}
+
 /// Seuils réglables, lus depuis `seuils.json`. Un champ absent prend sa valeur par défaut.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]

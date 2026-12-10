@@ -51,15 +51,15 @@ Les seuils sont dans un fichier de configuration, pas en dur dans le code.
 
 ## Rendu
 
-- Dessin en SVG ou canvas dans la webview. Forme de blob par une courbe déformée (bruit ou sinus), yeux et bouche en formes simples.
+- Dessin natif en Rust (tiny-skia) dans une fenêtre Windows superposée, sans webview. Forme de blob par une courbe déformée (bruit ou sinus), yeux et bouche en formes simples.
 - Couleurs Void Glow : fond transparent, lueur cyan `#6a9bb8` au calme, rouge `#e03545` quand ça va mal, interpolation entre les deux.
 - Toutes les transitions sont douces (300 à 800 ms).
 
 ## Architecture
 
-- Tauri 2 + React + TypeScript + Vite.
-- Rust : boucle de mesure toutes les 5 s, calcul de l'humeur (fonction pure, testée), envoi d'un événement à l'interface **seulement quand quelque chose change**.
-- Interface : rendu et animations.
+- Rust seul, Win32 natif (`windows-sys`), rendu `tiny-skia`, texte `ab_glyph` avec la police Segoe UI de Windows. Décision du 10 décembre 2026 : la première version Tauri + React + WebView2 consommait environ 96 Mo de RAM, hors budget.
+- Thread de mesure toutes les 5 s, calcul de l'humeur (fonction pure, testée), message à la fenêtre **seulement quand l'humeur change**.
+- Thread de l'interface : rendu et animations, cadencés par des minuteries Windows.
 
 ## Feuille de route
 
@@ -70,6 +70,6 @@ Les seuils sont dans un fichier de configuration, pas en dur dans le code.
 
 ## Risques
 
-1. Transparence et « toujours au-dessus » sous WebView2 : à valider dès l'étape 1.
-2. Un bouton ou une zone entièrement transparente ne reçoit pas les clics sous WebView2 : la zone du blob doit avoir un fond `rgba` non nul (presque invisible).
+1. Transparence et « toujours au-dessus » : validées avec une fenêtre superposée (`UpdateLayeredWindow`).
+2. Les pixels entièrement transparents de la fenêtre laissent passer les clics vers ce qui est dessous : seul le blob et sa lueur les reçoivent.
 3. Détection du plein écran : certains jeux en « fenêtré sans bordure » ne sont pas vus comme plein écran. Prévoir aussi une liste de processus de jeux réglable.
