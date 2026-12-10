@@ -32,3 +32,75 @@ body,
   font-weight: 700;
   pointer-events: none;
 }
+
+.porte-blob {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.zone-bulle {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.zone-bulle.en-haut {
+  top: 0;
+  align-items: flex-end;
+}
+
+.zone-bulle.en-bas {
+  bottom: 0;
+  align-items: flex-start;
+}
+
+.bulle {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(14, 22, 30, 0.92);
+  border: 1px solid rgba(106, 155, 184, 0.75);
+  box-shadow: 0 0 10px rgba(106, 155, 184, 0.35);
+  color: #dce8ef;
+  font: 500 12.5px/1.35 "Segoe UI", system-ui, sans-serif;
+  text-align: center;
+  animation: apparition 220ms ease-out;
+}
+
+/* Petite queue qui pointe vers le blob. */
+.bulle::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--queue-x) - 6px - 6px);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border: inherit;
+  border-top: none;
+  border-left: none;
+  transform: rotate(45deg);
+}
+
+.en-haut .bulle::after {
+  bottom: -6px;
+}
+
+.en-bas .bulle::after {
+  top: -6px;
+  transform: rotate(-135deg);
+}
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}

@@ -46,8 +46,9 @@ pub struct EtatPartage {
     pub instantane: Mutex<Instantane>,
 }
 
-/// Démarre la boucle. `changement` est appelé (dans le thread de mesure) à chaque nouvelle humeur.
-pub fn demarrer(app: AppHandle, seuils: Seuils, changement: fn(&AppHandle, Humeur, Humeur)) {
+/// Démarre la boucle. `changement` est appelé (dans le thread de mesure) à chaque nouvelle humeur,
+/// `tic` à chaque tour.
+pub fn demarrer(app: AppHandle, seuils: Seuils, changement: fn(&AppHandle, Humeur, Humeur), tic: fn(&AppHandle)) {
     thread::Builder::new()
         .name("mesures".into())
         .spawn(move || {
@@ -76,6 +77,7 @@ pub fn demarrer(app: AppHandle, seuils: Seuils, changement: fn(&AppHandle, Humeu
                     let _ = app.emit("humeur", humeur);
                     changement(&app, ancienne, humeur);
                 }
+                tic(&app);
                 thread::sleep(PERIODE);
             }
         })

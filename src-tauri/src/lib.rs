@@ -1,14 +1,17 @@
 mod capteurs;
 mod config;
+mod fenetre;
 mod humeur;
 mod mesure;
+mod notification;
 mod position;
 mod visibilite;
 
-use tauri::{AppHandle, Manager, PhysicalPosition, State};
-
 use std::sync::atomic::Ordering;
 
+use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
+
+use fenetre::Fenetre;
 use humeur::Humeur;
 use mesure::{EtatPartage, Instantane};
 use visibilite::Visibilite;
@@ -35,32 +38,38 @@ fn humeur_changee(app: &AppHandle, ancienne: Humeur, nouvelle: Humeur) {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(EtatPartage::default())
         .manage(Visibilite::default())
-        .invoke_handler(tauri::generate_handler![etat_actuel])
+        .invoke_handler(tauri::generate_handler![etat_actuel, fenetre::ouvrir_bulle, fenetre::fermer_bulle])
         .setup(|app| {
-            let fenetre = app
-                .get_webview_window("main")
-                .expect("la fenêtre principale est déclarée dans tauri.conf.json");
-            if let Some(ecran) = fenetre.primary_monitor()? {
-                let zone = ecran.work_area();
-                let taille = fenetre.outer_size()?;
-                let (x, y) = position::coin_bas_droite(
-                    (zone.position.x, zone.position.y),
-                    (zone.size.width, zone.size.height),
-                    (taille.width, taille.height),
-                    (16.0 * ecran.scale_factor()) as i32,
-                );
-                fenetre.set_position(PhysicalPosition::new(x, y))?;
-            }
-            fenetre.show()?;
-
             let dossier = app.path().app_config_dir()?;
             let seuils = config::charger_seuils(&dossier);
-            mesure::demarrer(app.handle().clone(), seuils, humeur_changee);
+            let etat_fenetre = Fenetre::new(dossier);
+            let taille = etat_fenetre.taille();
+
+            let f = app.get_webview_window("main").expect("la fenêtre principale est déclarée dans tauri.conf.json");
+            fenetre::placer_au_demarrage(&f, &etat_fenetre)?;
+            app.manage(etat_fenetre);
+            f.show()?;
+
+            notification::installer(app.handle(), taille)?;
+            mesure::demarrer(app.handle().clone(), seuils, humeur_changee, fenetre::enregistrer_si_modifie);
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .on_window_event(|f, ev| {
+            if let WindowEvent::Moved(p) = ev {
+                if let Some(etat) = f.try_state::<Fenetre>() {
+                    fenetre::deplacee(&etat, p.x, p.y);
+                }
+            }
+        })
+        .build(tauri::generate_context!())
         .expect("erreur au lancement de VoidBlob");
+
+    app.run(|app, ev| {
+        if let RunEvent::Exit = ev {
+            fenetre::enregistrer_si_modifie(app);
+        }
+    });
 }

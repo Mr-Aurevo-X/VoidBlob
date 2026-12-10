@@ -20,3 +20,17 @@ export const surHumeur = (f: (h: Humeur) => void): Promise<UnlistenFn> => listen
 /** La fenêtre est cachée (icône de notification ou veille de jeu) : l'animation doit s'arrêter. */
 export const surVisibilite = (f: (visible: boolean) => void): Promise<UnlistenFn> =>
   listen<boolean>("visible", (e) => f(e.payload));
+
+/** Position du blob dans la fenêtre agrandie, en pixels logiques. */
+export interface DispositionBulle {
+  dx: number;
+  dy: number;
+  cote: number;
+  en_bas: boolean;
+}
+
+export const ouvrirBulle = () => invoke<DispositionBulle>("ouvrir_bulle");
+export const fermerBulle = () => invoke<void>("fermer_bulle");
+
+/** La partie Rust a refermé la bulle d'elle-même (changement de taille). */
+export const surBulleFermee = (f: () => void): Promise<UnlistenFn> => listen("bulle_fermee", () => f());
