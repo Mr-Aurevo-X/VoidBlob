@@ -47,7 +47,7 @@ pub fn demarrer(seuils: Seuils, partage: Partage, changement: impl Fn(Humeur) + 
         .name("mesures".into())
         .stack_size(256 * 1024)
         .spawn(move || {
-            let mut capteurs = Capteurs::new();
+            let mut capteurs = Capteurs::new(seuils.jeux.clone());
             let mut lissage = Lissage::default();
             let mut humeur = Humeur::Content;
             let mut precedent = Instant::now();

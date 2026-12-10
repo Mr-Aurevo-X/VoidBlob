@@ -1,5 +1,5 @@
 {
-  "_aide": "Seuils de VoidBlob. Durées en secondes, pourcentages de 0 à 100. Supprime ce fichier pour revenir aux valeurs par défaut.",
+  "_aide": "Seuils de VoidBlob. Durées en secondes, pourcentages de 0 à 100. Supprime ce fichier pour revenir aux valeurs par défaut. « jeux » : noms des fichiers .exe qui mettent le blob en veille quand ils sont au premier plan, même hors plein écran ; ajoute les tiens.",
   "ram_pct": 85,
   "ram_duree_s": 60,
   "cpu_pct": 85,
@@ -12,5 +12,19 @@
   "nuit_fin_h": 6,
   "retombee_s": 30,
   "hysteresis_pct": 5,
-  "sortie_jeu_s": 10
+  "sortie_jeu_s": 10,
+  "jeux": [
+    "VALORANT-Win64-Shipping.exe",
+    "FortniteClient-Win64-Shipping.exe",
+    "League of Legends.exe",
+    "cs2.exe",
+    "dota2.exe",
+    "r5apex.exe",
+    "Overwatch.exe",
+    "RocketLeague.exe",
+    "GTA5.exe",
+    "eldenring.exe",
+    "Minecraft.Windows.exe",
+    "RobloxPlayerBeta.exe"
+  ]
 }

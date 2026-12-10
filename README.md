@@ -15,14 +15,15 @@ Cahier des charges : `docs/SPEC.md`. Nom provisoire, à changer librement.
 - 7 humeurs : content, gonflé (RAM), essoufflé (CPU), affamé (disque), ennuyé (inactif), endormi (inactif longtemps ou la nuit), veille de jeu (plein écran). Les transitions sont douces (~550 ms).
 - Les mesures sont prises toutes les 5 s dans un thread à part. L'humeur est calculée par une fonction pure avec lissage : une alerte doit durer pour s'allumer, et retomber sous le seuil moins une marge pour s'éteindre. La fenêtre n'est prévenue que quand l'humeur change.
 - **Clic** : le blob sursaute et une bulle affiche une phrase avec le vrai chiffre. Elle se ferme après 6 s ou au clic suivant. Le texte utilise la police Segoe UI de Windows, chargée seulement pendant que la bulle est ouverte.
-- **Veille de jeu** : quand une application est en plein écran, la fenêtre se cache et l'animation s'arrête. Seuls le plein écran et l'heure sont encore mesurés. Le blob revient 10 s après la sortie.
+- **Veille de jeu** : quand une application est en plein écran, ou qu'un jeu de la liste `jeux` est au premier plan (même en « fenêtré sans bordure »), la fenêtre se cache et l'animation s'arrête. Seuls le plein écran et l'heure sont encore mesurés. Le blob revient 10 s après la sortie.
 - **Icône de notification**, dessinée elle aussi en code : un clic gauche affiche ou cache le blob. Le clic droit ouvre un menu (afficher ou cacher, taille petit / moyen / grand, quitter).
 
 ## Fichiers de l'utilisateur
 
 Dans `%APPDATA%\be.voidblob.desktop\` :
 
-- `seuils.json` : les seuils des humeurs, créé au premier lancement (modèle : `seuils.json` à la racine). Un champ absent prend sa valeur par défaut ; un fichier illisible est ignoré.
+- `seuils.json` : les seuils des humeurs, créé au premier lancement (modèle : `seuils.json` à la racine). Un champ absent prend sa valeur par défaut ; un fichier illisible est ignoré. Les changements sont pris en compte au prochain lancement.
+  - `jeux` : les noms de fichiers `.exe` qui déclenchent la veille de jeu quand leur fenêtre est au premier plan. Majuscules et `.exe` sont facultatifs. Une douzaine de jeux courants y sont déjà (Valorant, Fortnite, League of Legends, CS2…) ; ajoute les tiens, ou mets `[]` pour ne garder que le plein écran. Le nom du processus au premier plan est lu toutes les 5 s, comparé à la liste puis oublié : jamais le titre de la fenêtre.
 - `fenetre.json` : position et taille du blob.
 
 ## Commandes
@@ -56,10 +57,12 @@ Ce que mesurent les colonnes :
 
 **Dans le budget** : la spec demande moins de 1 % de CPU et au plus 60 Mo de RAM.
 
+Après l'ajout de la liste de jeux (lecture du processus au premier plan toutes les 5 s), l'état content mesure 0,24 % de CPU et 9,2 Mo de RAM privée : même ordre de grandeur.
+
 À titre de comparaison, la première version (Tauri + React + WebView2) demandait 96 Mo de RAM privée répartis sur 7 processus, pour 0,3 à 0,5 % de CPU.
 
 ## Limites connues
 
-- Les jeux en « fenêtré sans bordure » ne sont pas toujours vus comme plein écran par Windows. La liste de processus de jeux réglable (SPEC, risque 3) n'est pas encore faite.
+- Un jeu en « fenêtré sans bordure » qui n'est pas dans la liste `jeux` n'est pas détecté : il faut l'y ajouter.
 - L'exécutable n'a pas encore d'icône de fichier ni d'installateur : il se lance tel quel.
 - Le menu de l'icône (taille, quitter) a été vérifié par les tests et la compilation, mais pas cliqué à la main. Le clic gauche sur l'icône, lui, a été vérifié en vrai.

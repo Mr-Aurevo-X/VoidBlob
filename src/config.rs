@@ -98,6 +98,19 @@ mod tests {
     }
 
     #[test]
+    fn le_modele_seuils_json_donne_les_valeurs_par_defaut() {
+        assert_eq!(lire_seuils(SEUILS_DEFAUT).unwrap(), Seuils::default());
+    }
+
+    #[test]
+    fn un_ancien_fichier_sans_jeux_garde_la_liste_par_defaut() {
+        let s = lire_seuils(r#"{"cpu_pct": 70}"#).unwrap();
+        assert_eq!(s.jeux, Seuils::default().jeux);
+        let vide = lire_seuils(r#"{"jeux": []}"#).unwrap();
+        assert!(vide.jeux.is_empty());
+    }
+
+    #[test]
     fn des_seuils_avec_bom_sont_lus() {
         let s = lire_seuils("\u{feff}{\"cpu_pct\": 50}").unwrap();
         assert_eq!(s.cpu_pct, 50.0);

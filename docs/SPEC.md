@@ -72,4 +72,4 @@ Les seuils sont dans un fichier de configuration, pas en dur dans le code.
 
 1. Transparence et « toujours au-dessus » : validées avec une fenêtre superposée (`UpdateLayeredWindow`).
 2. Les pixels entièrement transparents de la fenêtre laissent passer les clics vers ce qui est dessous : seul le blob et sa lueur les reçoivent.
-3. Détection du plein écran : certains jeux en « fenêtré sans bordure » ne sont pas vus comme plein écran. Prévoir aussi une liste de processus de jeux réglable.
+3. Détection du plein écran : certains jeux en « fenêtré sans bordure » ne sont pas vus comme plein écran. Prévoir aussi une liste de processus de jeux réglable. Fait : champ `jeux` de `seuils.json`, comparé au processus de la fenêtre au premier plan.

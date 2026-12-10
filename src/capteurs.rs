@@ -1,12 +1,13 @@
 //! Lecture de l'état du PC. Lecture seule : rien n'est modifié, aucune frappe,
-//! aucun titre de fenêtre, aucun contenu n'est lu.
+//! aucun titre de fenêtre, aucun contenu n'est lu. Seul le nom de fichier du processus
+//! au premier plan est comparé à la liste de jeux, puis oublié.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use sysinfo::{CpuRefreshKind, Disks, MemoryRefreshKind, RefreshKind, System};
 
-use crate::humeur::Mesure;
+use crate::humeur::{est_un_jeu, Mesure};
 
 /// Le remplissage du disque bouge lentement : on ne le relit qu'une fois par minute.
 const PERIODE_DISQUE: Duration = Duration::from_secs(60);
@@ -17,10 +18,11 @@ pub struct Capteurs {
     racine_systeme: PathBuf,
     disque_lu: Option<Instant>,
     disque_pct: Option<f32>,
+    jeux: Vec<String>,
 }
 
 impl Capteurs {
-    pub fn new() -> Self {
+    pub fn new(jeux: Vec<String>) -> Self {
         let systeme = System::new_with_specifics(
             RefreshKind::new()
                 .with_cpu(CpuRefreshKind::new().with_cpu_usage())
@@ -33,6 +35,7 @@ impl Capteurs {
             racine_systeme: PathBuf::from(format!("{lecteur}\\")),
             disque_lu: None,
             disque_pct: None,
+            jeux,
         }
     }
 
@@ -47,14 +50,19 @@ impl Capteurs {
             ram_pct,
             disque_pct: self.disque(),
             inactif_s: inactivite_s(),
-            plein_ecran: plein_ecran(),
+            plein_ecran: self.en_jeu(),
             heure: heure_locale(),
         }
     }
 
     /// Mesure minimale pour la veille de jeu : seulement le plein écran et l'heure.
     pub fn mesurer_en_jeu(&self) -> Mesure {
-        Mesure { plein_ecran: plein_ecran(), heure: heure_locale(), ..Mesure::default() }
+        Mesure { plein_ecran: self.en_jeu(), heure: heure_locale(), ..Mesure::default() }
+    }
+
+    /// Plein écran signalé par Windows, ou jeu de la liste au premier plan.
+    fn en_jeu(&self) -> bool {
+        plein_ecran() || (!self.jeux.is_empty() && processus_premier_plan().is_some_and(|exe| est_un_jeu(&exe, &self.jeux)))
     }
 
     fn disque(&mut self) -> Option<f32> {
@@ -102,6 +110,41 @@ pub fn plein_ecran() -> bool {
     hr >= 0 && matches!(etat, QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE)
 }
 
+/// Nom de fichier (ex. `cs2.exe`) du processus qui possède la fenêtre au premier plan.
+#[cfg(windows)]
+pub fn processus_premier_plan() -> Option<String> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    // SAFETY : appels sans pointeur, ou avec des tampons locaux dont la taille est donnée.
+    unsafe {
+        let fenetre = GetForegroundWindow();
+        if fenetre.is_null() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(fenetre, &mut pid);
+        if pid == 0 {
+            return None;
+        }
+        let processus = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if processus.is_null() {
+            return None;
+        }
+        let mut tampon = [0u16; 1024];
+        let mut longueur = tampon.len() as u32;
+        let ok = QueryFullProcessImageNameW(processus, PROCESS_NAME_WIN32, tampon.as_mut_ptr(), &mut longueur);
+        CloseHandle(processus);
+        if ok == 0 {
+            return None;
+        }
+        let chemin = String::from_utf16_lossy(&tampon[..longueur as usize]);
+        chemin.rsplit(['\\', '/']).next().map(str::to_string)
+    }
+}
+
 #[cfg(windows)]
 pub fn heure_locale() -> u8 {
     use windows_sys::Win32::Foundation::SYSTEMTIME;
@@ -121,6 +164,10 @@ pub fn plein_ecran() -> bool {
     false
 }
 #[cfg(not(windows))]
+pub fn processus_premier_plan() -> Option<String> {
+    None
+}
+#[cfg(not(windows))]
 pub fn heure_locale() -> u8 {
     12
 }
@@ -133,11 +180,11 @@ mod tests {
     #[test]
     #[ignore]
     fn mesure_reelle() {
-        let mut c = Capteurs::new();
+        let mut c = Capteurs::new(Vec::new());
         c.mesurer();
         std::thread::sleep(Duration::from_millis(500));
         let m = c.mesurer();
-        println!("{m:?}");
+        println!("{m:?}, premier plan : {:?}", processus_premier_plan());
         assert!(m.cpu_pct.is_some_and(|v| (0.0..=100.0).contains(&v)));
         assert!(m.ram_pct.is_some_and(|v| v > 0.0 && v <= 100.0));
         assert!(m.disque_pct.is_some_and(|v| v > 0.0 && v <= 100.0));

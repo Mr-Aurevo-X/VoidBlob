@@ -60,6 +60,40 @@ pub struct Seuils {
     pub hysteresis_pct: f32,
     /// Délai avant de sortir de la veille de jeu (évite les réveils sur un Alt+Tab).
     pub sortie_jeu_s: u64,
+    /// Processus de jeux (nom du fichier, `.exe` facultatif, sans tenir compte des majuscules).
+    /// Au premier plan, ils mettent le blob en veille de jeu même hors plein écran
+    /// (jeux en « fenêtré sans bordure »).
+    pub jeux: Vec<String>,
+}
+
+/// Jeux souvent lancés en « fenêtré sans bordure », que Windows ne signale pas comme plein écran.
+pub const JEUX_DEFAUT: [&str; 12] = [
+    "VALORANT-Win64-Shipping.exe",
+    "FortniteClient-Win64-Shipping.exe",
+    "League of Legends.exe",
+    "cs2.exe",
+    "dota2.exe",
+    "r5apex.exe",
+    "Overwatch.exe",
+    "RocketLeague.exe",
+    "GTA5.exe",
+    "eldenring.exe",
+    "Minecraft.Windows.exe",
+    "RobloxPlayerBeta.exe",
+];
+
+/// Vrai si `exe` (nom de fichier d'un processus) figure dans la liste de jeux.
+pub fn est_un_jeu(exe: &str, jeux: &[String]) -> bool {
+    let sans_ext = |n: &str| {
+        let n = n.trim();
+        let bas = n.to_lowercase();
+        match bas.strip_suffix(".exe") {
+            Some(b) => b.to_string(),
+            None => bas,
+        }
+    };
+    let exe = sans_ext(exe);
+    !exe.is_empty() && jeux.iter().any(|j| sans_ext(j) == exe)
 }
 
 impl Default for Seuils {
@@ -78,6 +112,7 @@ impl Default for Seuils {
             retombee_s: 30,
             hysteresis_pct: 5.0,
             sortie_jeu_s: 10,
+            jeux: JEUX_DEFAUT.iter().map(|j| j.to_string()).collect(),
         }
     }
 }
@@ -90,6 +125,7 @@ pub struct Mesure {
     pub ram_pct: Option<f32>,
     pub disque_pct: Option<f32>,
     pub inactif_s: Option<u64>,
+    /// Plein écran signalé par Windows, ou jeu de la liste au premier plan.
     pub plein_ecran: bool,
     /// Heure locale, de 0 à 23.
     pub heure: u8,
@@ -298,6 +334,24 @@ mod tests {
         assert_eq!(repeter(&mut l, Mesure { cpu_pct: Some(5.0), ram_pct: Some(5.0), ..tout }, 6, &s), Humeur::Affame);
         let reste = Mesure { cpu_pct: Some(5.0), ram_pct: Some(5.0), disque_pct: Some(5.0), ..tout };
         assert_eq!(repeter(&mut l, reste, 6, &s), Humeur::Endormi, "les alertes passent avant le sommeil");
+    }
+
+    #[test]
+    fn la_liste_de_jeux_ignore_majuscules_et_extension() {
+        let jeux = vec!["cs2.exe".to_string(), "Mon Jeu".to_string()];
+        assert!(est_un_jeu("CS2.EXE", &jeux));
+        assert!(est_un_jeu("cs2", &jeux));
+        assert!(est_un_jeu("mon jeu.exe", &jeux));
+        assert!(!est_un_jeu("cs2go.exe", &jeux));
+        assert!(!est_un_jeu("", &jeux));
+        assert!(!est_un_jeu("explorer.exe", &[]));
+    }
+
+    #[test]
+    fn les_jeux_par_defaut_sont_reconnus() {
+        let s = Seuils::default();
+        assert!(est_un_jeu("VALORANT-Win64-Shipping.exe", &s.jeux));
+        assert!(!est_un_jeu("chrome.exe", &s.jeux));
     }
 
     #[test]
