@@ -5,18 +5,21 @@ import { Blob } from "./Blob.tsx";
 import { HUMEURS } from "./apparence.ts";
 import type { Humeur } from "./apparence.ts";
 import { estUnGlisser } from "./drag.ts";
-import { etatActuel, surHumeur } from "./pont.ts";
+import { etatActuel, surHumeur, surVisibilite } from "./pont.ts";
 
 export function App() {
   const [humeur, setHumeur] = useState<Humeur>("content");
   const [sursaut, setSursaut] = useState(0);
+  const [visible, setVisible] = useState(true);
   const appui = useRef<{ x: number; y: number } | null>(null);
 
   // Humeur réelle : lue au démarrage, puis à chaque changement signalé par Rust.
   useEffect(() => {
     let fini = false;
     let arreter: (() => void) | undefined;
+    let arreterVisibilite: (() => void) | undefined;
     // S'abonner d'abord, lire ensuite : aucun changement ne peut passer entre les deux.
+    void surVisibilite(setVisible).then((f) => (fini ? f() : (arreterVisibilite = f)));
     void surHumeur(setHumeur)
       .then((f) => {
         if (fini) f();
@@ -27,6 +30,7 @@ export function App() {
     return () => {
       fini = true;
       arreter?.();
+      arreterVisibilite?.();
     };
   }, []);
 
@@ -66,7 +70,7 @@ export function App() {
       onPointerUp={surRelache}
       onPointerCancel={() => (appui.current = null)}
     >
-      <Blob humeur={humeur} enPause={false} sursaut={sursaut} />
+      <Blob humeur={humeur} enPause={!visible} sursaut={sursaut} />
     </div>
   );
 }

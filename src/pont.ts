@@ -16,3 +16,7 @@ export const etatActuel = () => invoke<Instantane>("etat_actuel");
 
 /** Appelé seulement quand l'humeur change (la partie Rust n'envoie rien sinon). */
 export const surHumeur = (f: (h: Humeur) => void): Promise<UnlistenFn> => listen<Humeur>("humeur", (e) => f(e.payload));
+
+/** La fenêtre est cachée (icône de notification ou veille de jeu) : l'animation doit s'arrêter. */
+export const surVisibilite = (f: (visible: boolean) => void): Promise<UnlistenFn> =>
+  listen<boolean>("visible", (e) => f(e.payload));
