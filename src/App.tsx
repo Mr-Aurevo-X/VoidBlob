@@ -1,10 +1,26 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Blob } from "./Blob.tsx";
+import { HUMEURS } from "./apparence.ts";
+import type { Humeur } from "./apparence.ts";
 import { estUnGlisser } from "./drag.ts";
 
 export function App() {
+  const [humeur, setHumeur] = useState<Humeur>("content");
+  const [sursaut, setSursaut] = useState(0);
   const appui = useRef<{ x: number; y: number } | null>(null);
+
+  // En développement, les touches 1 à 7 forcent une humeur pour régler les apparences.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const surTouche = (e: KeyboardEvent) => {
+      const i = Number(e.key) - 1;
+      if (i >= 0 && i < HUMEURS.length) setHumeur(HUMEURS[i]);
+    };
+    window.addEventListener("keydown", surTouche);
+    return () => window.removeEventListener("keydown", surTouche);
+  }, []);
 
   const surAppui = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -19,16 +35,19 @@ export function App() {
   };
 
   const surRelache = () => {
+    if (appui.current) setSursaut((n) => n + 1);
     appui.current = null;
   };
 
   return (
     <div
-      className="blob"
+      className="scene"
       onPointerDown={surAppui}
       onPointerMove={surMouvement}
       onPointerUp={surRelache}
-      onPointerCancel={surRelache}
-    />
+      onPointerCancel={() => (appui.current = null)}
+    >
+      <Blob humeur={humeur} enPause={false} sursaut={sursaut} />
+    </div>
   );
 }

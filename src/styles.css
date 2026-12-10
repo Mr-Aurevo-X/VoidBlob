@@ -7,20 +7,28 @@ body,
   overflow: hidden;
   background: transparent;
   user-select: none;
+  -webkit-user-select: none;
 }
 
-#root {
-  display: grid;
-  place-items: center;
-}
-
-/* Le rond doit avoir un fond non nul : sous WebView2, une zone totalement
-   transparente ne reçoit pas les clics. Ici le rond est visible, donc c'est acquis. */
-.blob {
-  width: 62%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #a9cde0 0%, #6a9bb8 55%, rgba(106, 155, 184, 0.35) 100%);
-  box-shadow: 0 0 18px 4px rgba(106, 155, 184, 0.55);
+.scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* Fond presque invisible mais non nul : sous WebView2, une zone totalement
+     transparente peut ne pas recevoir les clics. */
+  background: rgba(0, 0, 0, 0.004);
   cursor: grab;
+}
+
+.blob-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.zzz {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  pointer-events: none;
 }
