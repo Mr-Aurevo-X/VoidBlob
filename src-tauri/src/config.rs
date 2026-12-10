@@ -15,7 +15,7 @@ pub const SEUILS_DEFAUT: &str = include_str!("../seuils.json");
 pub fn charger_seuils(dossier: &Path) -> Seuils {
     let chemin = dossier.join("seuils.json");
     match fs::read_to_string(&chemin) {
-        Ok(texte) => serde_json::from_str(&texte).unwrap_or_else(|e| {
+        Ok(texte) => lire_seuils(&texte).unwrap_or_else(|e| {
             eprintln!("seuils.json illisible ({e}), valeurs par défaut utilisées");
             Seuils::default()
         }),
@@ -24,6 +24,12 @@ pub fn charger_seuils(dossier: &Path) -> Seuils {
             Seuils::default()
         }
     }
+}
+
+/// Lit des seuils JSON, en tolérant la marque d'ordre d'octets (BOM) que certains éditeurs
+/// Windows ajoutent en début de fichier.
+pub fn lire_seuils(texte: &str) -> serde_json::Result<Seuils> {
+    serde_json::from_str(texte.trim_start_matches('\u{feff}'))
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -83,6 +89,12 @@ mod tests {
         let e: EtatFenetre = serde_json::from_str(r#"{"taille":"grand"}"#).unwrap();
         assert_eq!(e.taille, Taille::Grand);
         assert_eq!(e.position, None);
+    }
+
+    #[test]
+    fn des_seuils_avec_bom_sont_lus() {
+        let s = lire_seuils("\u{feff}{\"cpu_pct\": 50}").unwrap();
+        assert_eq!(s.cpu_pct, 50.0);
     }
 
     #[test]
