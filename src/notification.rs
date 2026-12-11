@@ -30,6 +30,7 @@ const ID_ICONE: u32 = 1;
 /// Commandes du menu.
 pub const CMD_AFFICHER: u32 = 1;
 pub const CMD_QUITTER: u32 = 2;
+pub const CMD_PHRASES: u32 = 3;
 pub const CMD_PETIT: u32 = 11;
 pub const CMD_MOYEN: u32 = 12;
 pub const CMD_GRAND: u32 = 13;
@@ -127,9 +128,10 @@ pub fn menu(hwnd: HWND, cache: bool, taille: Taille) -> u32 {
         AppendMenuW(tailles, coche(Taille::Moyen), CMD_MOYEN as usize, moyen.as_ptr());
         AppendMenuW(tailles, coche(Taille::Grand), CMD_GRAND as usize, grand.as_ptr());
         let afficher = texte(if cache { "Afficher le blob" } else { "Cacher le blob" });
-        let (taille_txt, quitter) = (texte("Taille"), texte("Quitter"));
+        let (taille_txt, phrases, quitter) = (texte("Taille"), texte("Phrases…"), texte("Quitter"));
         AppendMenuW(principal, MF_STRING, CMD_AFFICHER as usize, afficher.as_ptr());
         AppendMenuW(principal, MF_POPUP, tailles as usize, taille_txt.as_ptr());
+        AppendMenuW(principal, MF_STRING, CMD_PHRASES as usize, phrases.as_ptr());
         AppendMenuW(principal, MF_SEPARATOR, 0, null_mut());
         AppendMenuW(principal, MF_STRING, CMD_QUITTER as usize, quitter.as_ptr());
 

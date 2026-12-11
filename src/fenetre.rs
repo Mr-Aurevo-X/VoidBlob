@@ -24,7 +24,7 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetCursorPos, GetMessageW, KillTimer, LoadCursorW,
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetCursorPos, GetMessageW, IsDialogMessageW, KillTimer, LoadCursorW,
     PostMessageW, PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
     TranslateMessage, UpdateLayeredWindow, HICON, HWND_TOPMOST, IDC_HAND, MSG, SWP_NOACTIVATE, SWP_NOSIZE,
     SWP_NOMOVE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA, WM_CAPTURECHANGED, WM_CLOSE, WM_CONTEXTMENU, WM_DESTROY,
@@ -33,13 +33,15 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::apparence::{apparence, ecart, ips, rapprocher, Apparence};
-use crate::bulle::texte_bulle;
+use crate::bulle::{remplir, texte_bulle};
 use crate::capteurs::moment_local;
 use crate::config::{self, EtatFenetre, Taille};
 use crate::dessin::{self, PlanBulle};
+use crate::editeur::{self, WM_ESSAYER};
 use crate::humeur::Humeur;
 use crate::mesure::Partage;
 use crate::notification::{self, texte};
+use crate::phrases;
 use crate::position::{self, Rect};
 use crate::scene::{calculer_scene, fermeture_clignement};
 use crate::visibilite::visible_voulue;
@@ -364,27 +366,46 @@ impl App {
         self.relancer_animation();
     }
 
-    fn ouvrir_bulle(&mut self) {
+    fn instantane(&self) -> crate::mesure::Instantane {
         let instantane = self.partage.lock().map(|i| *i).unwrap_or_default();
-        let e = crate::mesure::Instantane { humeur: self.humeur, ..instantane };
+        crate::mesure::Instantane { humeur: self.humeur, ..instantane }
+    }
+
+    fn ouvrir_bulle(&mut self) {
+        let e = self.instantane();
         let maintenant = moment_local();
-        let mut phrase = texte_bulle(&e, maintenant, self.alea.suivant());
+        let mut phrase = phrases::avec(|p| texte_bulle(&e, maintenant, self.alea.suivant(), p));
         // Pas deux fois la même phrase de suite.
-        for _ in 0..4 {
+        for _ in 0..6 {
             if phrase != self.derniere_phrase {
                 break;
             }
-            phrase = texte_bulle(&e, maintenant, self.alea.suivant());
+            phrase = phrases::avec(|p| texte_bulle(&e, maintenant, self.alea.suivant(), p));
         }
         self.derniere_phrase.clone_from(&phrase);
+        self.montrer_bulle(phrase);
+    }
+
+    /// Bouton « Essayer » de la fenêtre Phrases : montre ce modèle avec les vraies valeurs.
+    fn essayer_phrase(&mut self) {
+        let Some(modele) = phrases::prendre_essai() else { return };
+        self.fermer_bulle(false);
+        self.debut_sursaut = self.t();
+        let phrase = remplir(&modele, &self.instantane(), moment_local());
+        self.montrer_bulle(phrase);
+    }
+
+    fn montrer_bulle(&mut self, phrase: String) {
         if self.police.is_none() {
             self.police = dessin::charger_police();
         }
         let Some(police) = &self.police else { return };
         let k = self.echelle;
         let zone = zone_autour(self.blob).unwrap_or(self.blob);
-        let (r, en_bas) =
-            position::rect_avec_bulle(self.blob, zone, (LARGEUR_BULLE * k) as i32, (HAUTEUR_BULLE * k) as i32);
+        let largeur = ((LARGEUR_BULLE * k) as i32).max(self.blob.w);
+        // Une phrase longue (écrite par l'utilisateur) agrandit la bulle au lieu d'être coupée.
+        let hauteur = (HAUTEUR_BULLE * k).max(dessin::hauteur_bulle(police, &phrase, largeur as u32, k));
+        let (r, en_bas) = position::rect_avec_bulle(self.blob, zone, largeur, hauteur.ceil() as i32);
         let plan = PlanBulle {
             largeur: r.w as u32,
             hauteur: r.h as u32,
@@ -454,6 +475,7 @@ impl App {
                 self.cache_par_utilisateur = !self.cache_par_utilisateur;
                 self.appliquer_visibilite();
             }
+            notification::CMD_PHRASES => editeur::ouvrir(self.hwnd, self.dossier.clone()),
             notification::CMD_PETIT => self.changer_taille(Taille::Petit),
             notification::CMD_MOYEN => self.changer_taille(Taille::Moyen),
             notification::CMD_GRAND => self.changer_taille(Taille::Grand),
@@ -512,6 +534,7 @@ impl App {
 
     fn fermer(&mut self) {
         self.enregistrer();
+        editeur::fermer();
         notification::retirer(self.hwnd, std::mem::replace(&mut self.icone, null_mut()));
     }
 
@@ -533,6 +556,7 @@ impl App {
                 _ => return None,
             },
             WM_HUMEUR => self.humeur_changee(Humeur::depuis_rang(wp)),
+            WM_ESSAYER => self.essayer_phrase(),
             WM_LBUTTONDOWN => self.souris_enfoncee(),
             WM_MOUSEMOVE => self.souris_deplacee(),
             WM_LBUTTONUP => self.souris_relachee(),
@@ -678,6 +702,11 @@ pub fn lancer(dossier: PathBuf, partage: Partage, demarrer_mesures: impl FnOnce(
 
         let mut msg: MSG = std::mem::zeroed();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+            // Tab, Entrée et Échap dans la fenêtre Phrases.
+            let phrases_ouverte = editeur::fenetre();
+            if !phrases_ouverte.is_null() && IsDialogMessageW(phrases_ouverte, &msg) != 0 {
+                continue;
+            }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }

@@ -289,6 +289,17 @@ fn poser_pixel(px: &mut Pixmap, x: i32, y: i32, c: Rvb, a: f32) {
     }
 }
 
+/// Place qu'il faut au-dessus (ou au-dessous) du blob pour ce texte, queue et marge comprises,
+/// dans une fenêtre de `largeur` pixels.
+pub fn hauteur_bulle(police: &FontVec, texte: &str, largeur: u32, k: f32) -> f32 {
+    let f = police.as_scaled(PxScale::from(TAILLE_TEXTE * k));
+    let marge = 6.0 * k;
+    let (pad_x, pad_y, bord) = (11.0 * k, 7.0 * k, 1.0 * k);
+    let w = largeur as f32 - 2.0 * marge;
+    let n = couper(texte, w - 2.0 * (pad_x + bord), |l| largeur_mot(&f, l)).len().max(1);
+    n as f32 * TAILLE_TEXTE * INTERLIGNE * k + 2.0 * (pad_y + bord) + 7.0 * k + marge
+}
+
 /// Dessine la bulle (sans le blob) dans une image de la taille de la fenêtre agrandie.
 pub fn dessiner_bulle(police: &FontVec, texte: &str, plan: &PlanBulle) -> Option<Pixmap> {
     let k = plan.k;

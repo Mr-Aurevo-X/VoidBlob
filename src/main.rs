@@ -12,10 +12,12 @@ mod capteurs;
 mod config;
 mod couleur;
 mod dessin;
+mod editeur;
 mod fenetre;
 mod humeur;
 mod mesure;
 mod notification;
+mod phrases;
 mod position;
 mod scene;
 mod visibilite;
@@ -39,6 +41,7 @@ fn main() {
 
     let dossier = config::dossier();
     let seuils = config::charger_seuils(&dossier);
+    phrases::installer(phrases::charger(&dossier));
     let partage: mesure::Partage = Arc::new(Mutex::new(mesure::Instantane::default()));
     let pour_mesures = partage.clone();
     fenetre::lancer(dossier, partage, move |hwnd| {
