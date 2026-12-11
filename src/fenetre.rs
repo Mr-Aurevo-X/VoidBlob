@@ -39,6 +39,7 @@ use crate::config::{self, EtatFenetre, Taille};
 use crate::dessin::{self, PlanBulle};
 use crate::editeur::{self, WM_ESSAYER};
 use crate::humeur::Humeur;
+use crate::langue::{self, Langue};
 use crate::mesure::Partage;
 use crate::notification::{self, texte};
 use crate::phrases;
@@ -378,6 +379,7 @@ impl App {
     }
 
     fn ouvrir_bulle(&mut self) {
+        self.suivre_langue_commune();
         let e = self.instantane();
         let maintenant = moment_local();
         let mut phrase = phrases::avec(|p| texte_bulle(&e, maintenant, self.alea.suivant(), p));
@@ -397,7 +399,7 @@ impl App {
         let Some(modele) = phrases::prendre_essai() else { return };
         self.fermer_bulle(false);
         self.debut_sursaut = self.t();
-        let phrase = remplir(&modele, &self.instantane(), moment_local());
+        let phrase = remplir(&modele, &self.instantane(), moment_local(), langue::actuelle());
         self.montrer_bulle(phrase);
     }
 
@@ -456,6 +458,37 @@ impl App {
         self.dessiner();
     }
 
+    /// Change la langue de toute l'interface, la retient, et la partage avec les autres apps.
+    fn changer_langue(&mut self, l: Langue) {
+        self.etat.langue = Some(l);
+        self.modifie = true;
+        self.enregistrer();
+        let _ = langue::ecrire_commune(&langue::fichier_commun(), l);
+        self.appliquer_langue(l);
+    }
+
+    /// Suit la langue commune si une autre app l'a changée pendant que le blob tournait.
+    fn suivre_langue_commune(&mut self) {
+        if let Some(l) = langue::lire_commune(&langue::fichier_commun()) {
+            self.appliquer_langue(l);
+        }
+    }
+
+    fn appliquer_langue(&mut self, l: Langue) {
+        if l == langue::actuelle() {
+            return;
+        }
+        langue::definir(l);
+        phrases::installer(phrases::charger(&self.dossier, l));
+        self.derniere_phrase.clear();
+        self.fermer_bulle(true);
+        // La fenêtre « Phrases » est rouverte pour afficher la nouvelle langue.
+        if !editeur::fenetre().is_null() {
+            editeur::fermer();
+            editeur::ouvrir(self.hwnd, self.dossier.clone());
+        }
+    }
+
     /// Échelle d'affichage de l'écran où se trouve la fenêtre (elle change si on la glisse
     /// sur un écran réglé autrement).
     fn verifier_echelle(&mut self) {
@@ -486,6 +519,8 @@ impl App {
             notification::CMD_PETIT => self.changer_taille(Taille::Petit),
             notification::CMD_MOYEN => self.changer_taille(Taille::Moyen),
             notification::CMD_GRAND => self.changer_taille(Taille::Grand),
+            notification::CMD_FRANCAIS => self.changer_langue(Langue::Fr),
+            notification::CMD_ANGLAIS => self.changer_langue(Langue::En),
             // Posté plutôt qu'appelé : la fermeture se fait hors de cet emprunt de l'état.
             // SAFETY : notre fenêtre.
             notification::CMD_QUITTER => unsafe {
@@ -598,8 +633,11 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                 }
                 WM_CONTEXTMENU => {
                     // Le menu tourne sa propre boucle de messages : on ne garde pas l'état emprunté pendant ce temps.
-                    if let Some((cache, taille)) = avec(|a| (a.cache_par_utilisateur, a.etat.taille)) {
-                        let cmd = notification::menu(hwnd, cache, taille);
+                    if let Some((cache, taille)) = avec(|a| {
+                        a.suivre_langue_commune();
+                        (a.cache_par_utilisateur, a.etat.taille)
+                    }) {
+                        let cmd = notification::menu(hwnd, cache, taille, langue::actuelle());
                         avec(|a| a.commande(cmd));
                     }
                 }
@@ -609,8 +647,11 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         }
         // Clic droit sur le blob : même menu que l'icône, qui reste souvent cachée sous « ^ » dans Windows 11.
         WM_RBUTTONUP => {
-            if let Some((cache, taille)) = avec(|a| (a.cache_par_utilisateur, a.etat.taille)) {
-                let cmd = notification::menu(hwnd, cache, taille);
+            if let Some((cache, taille)) = avec(|a| {
+                a.suivre_langue_commune();
+                (a.cache_par_utilisateur, a.etat.taille)
+            }) {
+                let cmd = notification::menu(hwnd, cache, taille, langue::actuelle());
                 avec(|a| a.commande(cmd));
             }
             0

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Mr-Aurevo-X
 
 //! Fichiers locaux de VoidBlob, dans le dossier de configuration de l'app
-//! (%APPDATA%\be.voidblob.desktop) : les seuils et l'état de la fenêtre.
+//! (%APPDATA%\be.voidblob.desktop) : les seuils, l'état de la fenêtre et la langue choisie.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::humeur::Seuils;
+use crate::langue::Langue;
 
 /// Dossier des fichiers de l'utilisateur (le même que celui de la version Tauri, pour garder ses réglages).
 pub fn dossier() -> PathBuf {
@@ -68,6 +69,8 @@ pub struct EtatFenetre {
     /// Position physique du coin haut gauche du blob.
     pub position: Option<(i32, i32)>,
     pub taille: Taille,
+    /// Langue choisie dans le menu de VoidBlob (la langue commune des apps passe avant).
+    pub langue: Option<Langue>,
 }
 
 pub fn chemin_etat(dossier: &Path) -> PathBuf {
@@ -95,6 +98,7 @@ mod tests {
         let e: EtatFenetre = serde_json::from_str(r#"{"taille":"grand"}"#).unwrap();
         assert_eq!(e.taille, Taille::Grand);
         assert_eq!(e.position, None);
+        assert_eq!(e.langue, None);
     }
 
     #[test]
@@ -119,7 +123,7 @@ mod tests {
     #[test]
     fn aller_retour_de_l_etat() {
         let dossier = std::env::temp_dir().join(format!("voidblob-test-{}", std::process::id()));
-        let e = EtatFenetre { position: Some((10, -20)), taille: Taille::Petit };
+        let e = EtatFenetre { position: Some((10, -20)), taille: Taille::Petit, langue: Some(Langue::En) };
         enregistrer_etat(&dossier, &e);
         assert_eq!(charger_etat(&dossier), e);
         let _ = fs::remove_dir_all(dossier);

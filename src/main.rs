@@ -17,11 +17,14 @@ mod eclairage;
 mod editeur;
 mod fenetre;
 mod humeur;
+mod langue;
 mod mesure;
 mod notification;
 mod phrases;
 mod position;
+mod question;
 mod scene;
+mod textes;
 mod visibilite;
 
 use std::sync::{Arc, Mutex};
@@ -43,7 +46,10 @@ fn main() {
 
     let dossier = config::dossier();
     let seuils = config::charger_seuils(&dossier);
-    phrases::installer(phrases::charger(&dossier));
+    let choix = config::charger_etat(&dossier).langue;
+    let l = langue::au_demarrage(langue::lire_commune(&langue::fichier_commun()), choix);
+    langue::definir(l);
+    phrases::installer(phrases::charger(&dossier, l));
     let partage: mesure::Partage = Arc::new(Mutex::new(mesure::Instantane::default()));
     let pour_mesures = partage.clone();
     fenetre::lancer(dossier, partage, move |hwnd| {

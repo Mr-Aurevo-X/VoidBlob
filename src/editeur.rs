@@ -3,7 +3,7 @@
 
 //! Fenêtre « Phrases » : voir, ajouter, modifier, supprimer et essayer ce que dit le blob.
 //! Win32 pur, contrôles standard de Windows. Chaque changement est enregistré tout de suite
-//! dans `phrases.json` et pris en compte au clic suivant sur le blob.
+//! dans le fichier de phrases de la langue en cours et pris en compte au clic suivant sur le blob.
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -16,14 +16,17 @@ use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, GetWindowTextLengthW, GetWindowTextW, IsIconic,
-    LoadCursorW, MessageBoxW, PostMessageW, RegisterClassExW, SendMessageW, SetForegroundWindow, SetWindowTextW,
-    ShowWindow, CW_USEDEFAULT, IDC_ARROW, IDYES, MB_ICONQUESTION, MB_YESNO, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_COMMAND,
-    WM_DESTROY, WM_SETFONT, WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_EX_CLIENTEDGE, WS_MINIMIZEBOX, WS_OVERLAPPED,
-    WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
+    LoadCursorW, PostMessageW, RegisterClassExW, SendMessageW, SetForegroundWindow, SetWindowTextW, ShowWindow,
+    CW_USEDEFAULT, IDC_ARROW, MB_ICONQUESTION, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_SETFONT,
+    WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_EX_CLIENTEDGE, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP,
+    WS_VISIBLE, WS_VSCROLL,
 };
 
+use crate::langue;
 use crate::notification::texte;
 use crate::phrases::{self, CATEGORIES, VARIABLES};
+use crate::question;
+use crate::textes::{t, tf};
 
 /// Message posté au blob : montrer la phrase d'essai (voir [`phrases::proposer_essai`]).
 pub const WM_ESSAYER: u32 = 0x8000 + 3;
@@ -42,6 +45,8 @@ const LBS_NOTIFY: u32 = 0x0001;
 const LBS_NOINTEGRALHEIGHT: u32 = 0x0100;
 const ES_AUTOHSCROLL: u32 = 0x0080;
 const SS_NOPREFIX: u32 = 0x0080;
+const SS_LEFTNOWORDWRAP: u32 = 0x000C;
+const SS_PATHELLIPSIS: u32 = 0x8000;
 const SELCHANGE: u32 = 1;
 const LBN_DBLCLK: u32 = 2;
 const IDOK: usize = 1;
@@ -117,9 +122,9 @@ pub fn ouvrir(blob: HWND, dossier: PathBuf) {
         let k = if ppp == 0 { 1.0 } else { ppp as f32 / 96.0 };
         let px = |v: f32| (v * k).round() as i32;
         let style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
-        let mut r = RECT { left: 0, top: 0, right: px(580.0), bottom: px(452.0) };
+        let mut r = RECT { left: 0, top: 0, right: px(580.0), bottom: px(470.0) };
         AdjustWindowRectEx(&mut r, style, 0, 0);
-        let titre = texte("VoidBlob – Phrases");
+        let titre = texte(t("editeur.titre"));
         let hwnd = CreateWindowExW(
             0,
             classe.as_ptr(),
@@ -160,7 +165,7 @@ pub fn ouvrir(blob: HWND, dossier: PathBuf) {
             h_ctrl
         };
 
-        ctrl("STATIC", "Catégorie :", 0, 0, 0, 12.0, 15.0, 70.0, 20.0);
+        ctrl("STATIC", t("editeur.categorie"), 0, 0, 0, 12.0, 15.0, 70.0, 20.0);
         let combo =
             ctrl("COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, 0, ID_COMBO, 84.0, 11.0, 300.0, 400.0);
         let quand = ctrl("STATIC", "", SS_NOPREFIX, 0, 0, 12.0, 42.0, 556.0, 20.0);
@@ -175,16 +180,16 @@ pub fn ouvrir(blob: HWND, dossier: PathBuf) {
             556.0,
             220.0,
         );
-        ctrl("STATIC", "Phrase :", 0, 0, 0, 12.0, 298.0, 200.0, 18.0);
+        ctrl("STATIC", t("editeur.phrase"), 0, 0, 0, 12.0, 298.0, 200.0, 18.0);
         let saisie =
             ctrl("EDIT", "", ES_AUTOHSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, ID_SAISIE, 12.0, 316.0, 556.0, 24.0);
         SendMessageW(saisie, EM_LIMITTEXT, LONGUEUR_MAX, 0);
         let boutons = [
-            (ID_AJOUTER, "Ajouter"),
-            (ID_REMPLACER, "Remplacer"),
-            (ID_SUPPRIMER, "Supprimer"),
-            (ID_ESSAYER, "Essayer sur le blob"),
-            (ID_DEFAUT, "Par défaut"),
+            (ID_AJOUTER, t("editeur.ajouter")),
+            (ID_REMPLACER, t("editeur.remplacer")),
+            (ID_SUPPRIMER, t("editeur.supprimer")),
+            (ID_ESSAYER, t("editeur.essayer")),
+            (ID_DEFAUT, t("editeur.defaut")),
         ];
         let mut x = 12.0;
         for (id, nom) in boutons {
@@ -192,14 +197,16 @@ pub fn ouvrir(blob: HWND, dossier: PathBuf) {
             ctrl("BUTTON", nom, WS_TABSTOP, 0, id, x, 348.0, w, 28.0);
             x += w + 8.0;
         }
-        let vars: Vec<String> = VARIABLES.iter().map(|(v, d)| format!("{v} {d}")).collect();
-        let aide = format!("Variables : {}", vars.join(" · "));
-        ctrl("STATIC", &aide, SS_NOPREFIX, 0, 0, 12.0, 386.0, 556.0, 34.0);
-        let etat = ctrl("STATIC", "", SS_NOPREFIX, 0, 0, 12.0, 424.0, 556.0, 20.0);
+        let vars: Vec<String> = VARIABLES.iter().map(|(v, d)| format!("{v} {}", t(d))).collect();
+        let aide = tf("editeur.variables", &[("liste", &vars.join(" · "))]);
+        ctrl("STATIC", &aide, SS_NOPREFIX, 0, 0, 12.0, 386.0, 556.0, 52.0);
+        // Une seule ligne : un chemin trop long est raccourci au milieu (« … »).
+        let etat =
+            ctrl("STATIC", "", SS_NOPREFIX | SS_LEFTNOWORDWRAP | SS_PATHELLIPSIS, 0, 0, 12.0, 442.0, 556.0, 20.0);
 
         for c in CATEGORIES {
-            let t = texte(c.nom);
-            SendMessageW(combo, CB_ADDSTRING, 0, t.as_ptr() as LPARAM);
+            let nom = texte(c.nom());
+            SendMessageW(combo, CB_ADDSTRING, 0, nom.as_ptr() as LPARAM);
         }
         SendMessageW(combo, CB_SETCURSEL, 0, 0);
 
@@ -208,8 +215,8 @@ pub fn ouvrir(blob: HWND, dossier: PathBuf) {
         });
         avec(|e| {
             e.remplir_liste(None);
-            let chemin = phrases::chemin(&e.dossier);
-            e.dire(&format!("Fichier : {}", chemin.display()));
+            let chemin = phrases::chemin(&e.dossier, langue::actuelle());
+            e.dire(&tf("editeur.fichier", &[("chemin", &chemin.display().to_string())]));
         });
         ShowWindow(hwnd, SW_SHOW);
         SetForegroundWindow(hwnd);
@@ -270,26 +277,28 @@ impl Editeur {
             }
         }
         let n = match lignes.len() {
-            0 => "aucune phrase à toi : le blob utilise celles par défaut".to_string(),
-            1 => "1 phrase".to_string(),
-            n => format!("{n} phrases"),
+            0 => t("editeur.aucune").to_string(),
+            1 => t("editeur.une").to_string(),
+            n => tf("editeur.plusieurs", &[("n", &n.to_string())]),
         };
-        ecrire_texte(self.quand, &format!("{} ({n})", c.quand));
+        ecrire_texte(self.quand, &format!("{} ({n})", c.quand()));
     }
 
     fn enregistrer(&self) {
         let ok = phrases::avec(|p| phrases::enregistrer(&self.dossier, p));
-        self.dire(if ok {
-            "Enregistré. Le blob utilise déjà ces phrases."
+        if ok {
+            self.dire(t("editeur.enregistre"));
         } else {
-            "Impossible d'enregistrer phrases.json."
-        });
+            let fichier = phrases::chemin(&self.dossier, langue::actuelle());
+            let nom = fichier.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            self.dire(&tf("editeur.echec", &[("fichier", &nom)]));
+        }
     }
 
     fn saisie_propre(&self) -> Option<String> {
         let s = lire_texte(self.saisie).trim().to_string();
         if s.is_empty() {
-            self.dire("Écris d'abord une phrase dans le champ.");
+            self.dire(t("editeur.ecris_d_abord"));
             return None;
         }
         Some(s)
@@ -310,7 +319,7 @@ impl Editeur {
 
     fn remplacer(&self) {
         let Some(i) = self.selection() else {
-            self.dire("Choisis d'abord la phrase à remplacer dans la liste.");
+            self.dire(t("editeur.choisis_remplacer"));
             return;
         };
         let Some(s) = self.saisie_propre() else { return };
@@ -326,7 +335,7 @@ impl Editeur {
 
     fn supprimer(&self) {
         let Some(i) = self.selection() else {
-            self.dire("Choisis d'abord la phrase à supprimer dans la liste.");
+            self.dire(t("editeur.choisis_supprimer"));
             return;
         };
         let cle = self.cle();
@@ -347,25 +356,19 @@ impl Editeur {
         } else if let Some(i) = self.selection() {
             phrases::avec(|p| p.de(self.cle()).get(i).cloned().unwrap_or_default())
         } else {
-            self.dire("Choisis une phrase dans la liste, ou écris-en une.");
+            self.dire(t("editeur.choisis_essai"));
             return;
         };
         phrases::proposer_essai(modele);
         // SAFETY : un handle mort fait juste échouer l'appel.
         unsafe { PostMessageW(self.blob, WM_ESSAYER, 0, 0) };
-        self.dire("Regarde le blob : la bulle montre la phrase avec les vraies valeurs.");
+        self.dire(t("editeur.regarde"));
     }
 
     fn par_defaut(&self) {
         let c = &CATEGORIES[self.categorie()];
-        let question = texte(&format!(
-            "Remettre les phrases par défaut pour « {} » ?\n\nTes phrases de cette catégorie seront remplacées.",
-            c.nom
-        ));
-        let titre = texte("VoidBlob – Phrases");
-        // SAFETY : textes terminés par zéro ; boîte modale sur notre fenêtre.
-        let r = unsafe { MessageBoxW(self.hwnd, question.as_ptr(), titre.as_ptr(), MB_YESNO | MB_ICONQUESTION) };
-        if r == IDYES {
+        let question = tf("editeur.question_defaut", &[("nom", c.nom())]);
+        if question::demander(self.hwnd, &question, t("editeur.titre"), MB_ICONQUESTION) {
             phrases::avec(|p| p.remettre_par_defaut(c.cle));
             self.remplir_liste(None);
             self.enregistrer();

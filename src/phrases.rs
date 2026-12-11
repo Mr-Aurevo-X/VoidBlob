@@ -10,73 +10,68 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Serialize};
+use crate::langue::Langue;
+use crate::textes;
 
-/// Une catégorie : quand le blob choisit ses phrases dedans.
+/// Une catégorie : quand le blob choisit ses phrases dedans. `nom` et `quand` sont des clés de `textes.rs`.
 pub struct Categorie {
     pub cle: &'static str,
-    pub nom: &'static str,
-    pub quand: &'static str,
+    nom: &'static str,
+    quand: &'static str,
+}
+
+impl Categorie {
+    pub fn nom(&self) -> &'static str {
+        textes::t(self.nom)
+    }
+
+    pub fn quand(&self) -> &'static str {
+        textes::t(self.quand)
+    }
 }
 
 pub const CATEGORIES: &[Categorie] = &[
-    Categorie {
-        cle: "content",
-        nom: "Tout va bien",
-        quand: "Le PC va bien, à toute heure (mélangé avec la catégorie du moment).",
-    },
-    Categorie { cle: "matin", nom: "Matin (5 h – 10 h)", quand: "Le PC va bien, le matin en semaine." },
-    Categorie {
-        cle: "weekend_matin",
-        nom: "Matin du week-end",
-        quand: "Le PC va bien, le samedi ou le dimanche matin.",
-    },
-    Categorie { cle: "midi", nom: "Midi (11 h – 13 h)", quand: "Le PC va bien, autour du repas de midi." },
-    Categorie { cle: "apres_midi", nom: "Après-midi (14 h – 17 h)", quand: "Le PC va bien, l'après-midi." },
-    Categorie { cle: "vendredi", nom: "Vendredi après-midi", quand: "En plus de l'après-midi, le vendredi." },
-    Categorie { cle: "soir", nom: "Soir (18 h – 21 h)", quand: "Le PC va bien, en soirée." },
-    Categorie {
-        cle: "tard",
-        nom: "Tard (22 h et après)",
-        quand: "Le PC va bien, tard le soir, avant la plage de nuit.",
-    },
-    Categorie {
-        cle: "nuit", nom: "Nuit, tu dors", quand: "Plage de nuit de seuils.json, sans activité depuis 2 min."
-    },
-    Categorie {
-        cle: "nuit_debout",
-        nom: "Nuit, tu es encore là",
-        quand: "Plage de nuit, et tu as bougé la souris ou tapé il y a moins de 2 min.",
-    },
-    Categorie {
-        cle: "sieste", nom: "Sieste", quand: "Le jour, après une longue inactivité : le blob s'est endormi."
-    },
-    Categorie { cle: "ennui", nom: "Ennui", quand: "Personne ne touche au PC depuis un moment." },
-    Categorie { cle: "ram", nom: "RAM pleine", quand: "La mémoire vive reste haute." },
-    Categorie { cle: "cpu", nom: "CPU chargé", quand: "Le processeur reste très occupé." },
-    Categorie { cle: "disque", nom: "Disque plein", quand: "Le disque système est presque plein." },
-    Categorie {
-        cle: "pause",
-        nom: "Longue session",
-        quand: "Plus de 2 h devant l'écran sans pause (une fois sur deux).",
-    },
-    Categorie { cle: "pause_nuit", nom: "Longue session, tard", quand: "Pareil, mais tard le soir ou la nuit." },
-    Categorie { cle: "jeu", nom: "Pendant un jeu", quand: "Un jeu ou une app plein écran est au premier plan." },
+    Categorie { cle: "content", nom: "cat.content.nom", quand: "cat.content.quand" },
+    Categorie { cle: "matin", nom: "cat.matin.nom", quand: "cat.matin.quand" },
+    Categorie { cle: "weekend_matin", nom: "cat.weekend_matin.nom", quand: "cat.weekend_matin.quand" },
+    Categorie { cle: "midi", nom: "cat.midi.nom", quand: "cat.midi.quand" },
+    Categorie { cle: "apres_midi", nom: "cat.apres_midi.nom", quand: "cat.apres_midi.quand" },
+    Categorie { cle: "vendredi", nom: "cat.vendredi.nom", quand: "cat.vendredi.quand" },
+    Categorie { cle: "soir", nom: "cat.soir.nom", quand: "cat.soir.quand" },
+    Categorie { cle: "tard", nom: "cat.tard.nom", quand: "cat.tard.quand" },
+    Categorie { cle: "nuit", nom: "cat.nuit.nom", quand: "cat.nuit.quand" },
+    Categorie { cle: "nuit_debout", nom: "cat.nuit_debout.nom", quand: "cat.nuit_debout.quand" },
+    Categorie { cle: "sieste", nom: "cat.sieste.nom", quand: "cat.sieste.quand" },
+    Categorie { cle: "ennui", nom: "cat.ennui.nom", quand: "cat.ennui.quand" },
+    Categorie { cle: "ram", nom: "cat.ram.nom", quand: "cat.ram.quand" },
+    Categorie { cle: "cpu", nom: "cat.cpu.nom", quand: "cat.cpu.quand" },
+    Categorie { cle: "disque", nom: "cat.disque.nom", quand: "cat.disque.quand" },
+    Categorie { cle: "pause", nom: "cat.pause.nom", quand: "cat.pause.quand" },
+    Categorie { cle: "pause_nuit", nom: "cat.pause_nuit.nom", quand: "cat.pause_nuit.quand" },
+    Categorie { cle: "jeu", nom: "cat.jeu.nom", quand: "cat.jeu.quand" },
 ];
 
-/// Variables reconnues dans une phrase.
+/// Variables reconnues dans une phrase, avec la clé de leur description.
 pub const VARIABLES: &[(&str, &str)] = &[
-    ("{cpu}", "CPU en %"),
-    ("{ram}", "RAM en %"),
-    ("{disque}", "disque en %"),
-    ("{inactif}", "durée sans activité"),
-    ("{heure}", "heure exacte, ex. 3 h 12"),
-    ("{du_matin}", "« du matin » avant midi, sinon rien"),
-    ("{jour}", "jour de la semaine"),
-    ("{session}", "temps devant l'écran sans pause"),
+    ("{cpu}", "var.cpu"),
+    ("{ram}", "var.ram"),
+    ("{disque}", "var.disque"),
+    ("{inactif}", "var.inactif"),
+    ("{heure}", "var.heure"),
+    ("{du_matin}", "var.du_matin"),
+    ("{jour}", "var.jour"),
+    ("{session}", "var.session"),
 ];
 
-fn defaut_de(cle: &str) -> &'static [&'static str] {
+/// Phrases par défaut d'une catégorie, dans la langue donnée.
+fn defaut_de(cle: &str, l: Langue) -> &'static [&'static str] {
+    match l {
+        Langue::Fr => defaut_fr(cle),
+        Langue::En => defaut_en(cle),
+    }
+}
+
+fn defaut_fr(cle: &str) -> &'static [&'static str] {
     match cle {
         "content" => &[
             "Tout roule ! CPU à {cpu}, RAM à {ram}.",
@@ -195,35 +190,164 @@ fn defaut_de(cle: &str) -> &'static [&'static str] {
     }
 }
 
-/// Toutes les phrases, par clé de catégorie.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(transparent)]
-pub struct Phrases(pub BTreeMap<String, Vec<String>>);
+fn defaut_en(cle: &str) -> &'static [&'static str] {
+    match cle {
+        "content" => &[
+            "All good! CPU at {cpu}, RAM at {ram}.",
+            "I feel light as a bubble: RAM at {ram}.",
+            "Nothing to report, boss. The CPU is strolling at {cpu}.",
+            "Your PC is breathing easy: CPU {cpu}, RAM {ram}.",
+            "All quiet. I'll take the chance to glow a little.",
+            "The disk is at {disque}, there's still room for your nonsense.",
+            "Floating, floating… CPU at {cpu}, the good life.",
+            "If you're looking for trouble, it's not here: RAM at {ram}.",
+            "I keep an eye on everything. Well, mostly the CPU: {cpu}.",
+            "Click received! All good on my side.",
+            "Good news: nothing is overheating. CPU at {cpu}.",
+            "I'm a ball of happiness at {ram} of RAM.",
+        ],
+        "matin" => &[
+            "Good morning! It's {heure}, CPU at {cpu}. Ready for the day?",
+            "Sleep well? It's {heure}, and I'm wide awake.",
+            "{heure}, coffee time. I'll have a byte, thanks.",
+            "Happy {jour} morning! Shall we start slowly?",
+            "It's {heure}. Stretching… my pixels are still crumpled.",
+        ],
+        "weekend_matin" => &[
+            "Happy {jour} morning! {heure}, no rush today.",
+            "It's the weekend and it's {heure}. Sleeping in is allowed.",
+            "{heure} on a {jour}? You're an early bird for a weekend.",
+        ],
+        "midi" => &[
+            "{heure}, lunchtime! I'm nibbling {ram} of RAM.",
+            "It's {heure}. Lunch break? I'll watch the PC.",
+            "{heure}: is that your stomach growling or the fan?",
+            "It's {heure}. Don't forget to eat something.",
+        ],
+        "apres_midi" => &[
+            "{heure}, the afternoon is flying by. CPU calm at {cpu}.",
+            "It's {heure}. Feeling sluggish? A glass of water helps.",
+            "{heure}, {jour} afternoon. Keep it up!",
+            "It's {heure}, almost snack time.",
+        ],
+        "vendredi" => &[
+            "{heure}, Friday afternoon: the weekend is coming!",
+            "Friday, {heure}. One last push before the weekend.",
+            "I can smell the weekend… it's {heure} on a Friday!",
+        ],
+        "soir" => &[
+            "Already {heure}. Have a nice evening! The CPU rests at {cpu}.",
+            "It's {heure}. You worked hard, time to slow down?",
+            "{heure}, dinner time is getting close.",
+            "Good evening! {heure}, I glow brighter in the dark.",
+        ],
+        "tard" => &[
+            "It's {heure}, it's getting late. Think about bed soon.",
+            "{heure}… one more episode and then bed?",
+            "It's {heure}. Tomorrow you'll thank me for going to sleep.",
+            "{heure}: screens keep you awake. Just saying.",
+        ],
+        "nuit" => &[
+            "Zzz… it's {heure}{du_matin}, even processors sleep.",
+            "Mmh? {heure}{du_matin}… bedtime?",
+            "Zzz… {heure}. I'm dreaming of empty RAM.",
+            "Shh… it's {heure}, everyone is asleep.",
+        ],
+        "nuit_debout" => &[
+            "It's {heure}{du_matin} and you're still up? I'm half asleep.",
+            "{heure}{du_matin}… can't sleep?",
+            "It's {heure}. Your bed is waiting, you know.",
+            "{heure}{du_matin}, still at the screen. Hang in there… or bed?",
+            "Still here at {heure}? I'm yawning just looking at you.",
+        ],
+        "sieste" => &[
+            "Zzz… {inactif} of calm, I'm taking a nap.",
+            "Huh? I was dreaming of empty RAM. {inactif} of napping.",
+            "You were gone {inactif}, so I had a snooze.",
+            "Mmh… back already? I've been asleep for {inactif}.",
+        ],
+        "ennui" => &[
+            "You haven't moved for {inactif}… I'm counting pixels.",
+            "{inactif} without you. I'm staring at the wall.",
+            "Is yawning a sport? {inactif} of training.",
+            "It's {heure} and nothing has moved for {inactif}. Hello?",
+            "I'm going in circles waiting for you. {inactif} already.",
+        ],
+        "ram" => &[
+            "I ate too much: RAM at {ram}.",
+            "I'm going to burst… RAM is at {ram}.",
+            "One tab less, maybe? RAM at {ram}.",
+            "Too many tabs open? RAM at {ram}, I'm overflowing.",
+            "I'm stuffed: {ram} of RAM.",
+        ],
+        "cpu" => &[
+            "Phew… CPU at {cpu}, I'm running a marathon.",
+            "It's getting hot in here: CPU at {cpu}.",
+            "Let me catch my breath, the CPU is at {cpu}.",
+            "The processor is sweating: {cpu}. Something is working hard.",
+            "Vroom! CPU at {cpu}, it's grinding away.",
+        ],
+        "disque" => &[
+            "I'm hungry for space: disk at {disque}.",
+            "Not a crumb of space left, disk full at {disque}.",
+            "A bit of cleaning? The disk is at {disque}.",
+            "Your disk is at {disque}. A trip through Downloads?",
+            "No more room to store my dreams: {disque}.",
+        ],
+        "pause" => &[
+            "You've been at the screen for {session}. A little break?",
+            "{session} without a break! Get up, stretch, I'll watch everything.",
+            "Your eyes deserve a break: {session} of screen in a row.",
+            "{session} non-stop. A glass of water and the PC is yours again.",
+        ],
+        "pause_nuit" => &[
+            "{heure}, and you've been on the PC for {session}. Bed?",
+            "{session} of screen and it's {heure}… bed is nice too.",
+        ],
+        "jeu" => &["Shh, I'm sleeping during your game.", "Have a good game! I'm playing dead."],
+        _ => &[],
+    }
+}
+
+/// Toutes les phrases d'une langue, par clé de catégorie.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Phrases {
+    langue: Langue,
+    table: BTreeMap<String, Vec<String>>,
+}
 
 impl Phrases {
-    pub fn defaut() -> Self {
-        let mut p = Phrases::default();
+    pub fn defaut(l: Langue) -> Self {
+        let mut p = Phrases { langue: l, table: BTreeMap::new() };
         p.completer();
         p
     }
 
     /// Ajoute les catégories absentes (fichier d'une ancienne version), avec leurs phrases par défaut.
     fn completer(&mut self) {
+        let l = self.langue;
         for c in CATEGORIES {
-            self.0.entry(c.cle.to_string()).or_insert_with(|| defaut_de(c.cle).iter().map(|s| s.to_string()).collect());
+            self.table
+                .entry(c.cle.to_string())
+                .or_insert_with(|| defaut_de(c.cle, l).iter().map(|s| s.to_string()).collect());
         }
     }
 
+    pub fn langue(&self) -> Langue {
+        self.langue
+    }
+
     pub fn de(&self, cle: &str) -> &[String] {
-        self.0.get(cle).map(Vec::as_slice).unwrap_or(&[])
+        self.table.get(cle).map(Vec::as_slice).unwrap_or(&[])
     }
 
     pub fn de_mut(&mut self, cle: &str) -> &mut Vec<String> {
-        self.0.entry(cle.to_string()).or_default()
+        self.table.entry(cle.to_string()).or_default()
     }
 
     pub fn remettre_par_defaut(&mut self, cle: &str) {
-        *self.de_mut(cle) = defaut_de(cle).iter().map(|s| s.to_string()).collect();
+        let l = self.langue;
+        *self.de_mut(cle) = defaut_de(cle, l).iter().map(|s| s.to_string()).collect();
     }
 
     /// Phrases des catégories données ; une catégorie vidée par l'utilisateur reprend ses phrases par défaut.
@@ -232,7 +356,7 @@ impl Phrases {
         for cle in cles {
             let a_soi: Vec<&String> = self.de(cle).iter().filter(|s| !s.trim().is_empty()).collect();
             if a_soi.is_empty() {
-                v.extend(defaut_de(cle).iter().map(|s| s.to_string()));
+                v.extend(defaut_de(cle, self.langue).iter().map(|s| s.to_string()));
             } else {
                 v.extend(a_soi.into_iter().cloned());
             }
@@ -241,48 +365,53 @@ impl Phrases {
     }
 }
 
-pub fn chemin(dossier: &Path) -> PathBuf {
-    dossier.join("phrases.json")
+/// Un fichier par langue : `phrases.json` (français, le nom des versions précédentes) et `phrases.en.json`.
+pub fn chemin(dossier: &Path, l: Langue) -> PathBuf {
+    dossier.join(match l {
+        Langue::Fr => "phrases.json",
+        Langue::En => "phrases.en.json",
+    })
 }
 
-/// Lit `phrases.json`, ou le crée avec les phrases par défaut. Un fichier illisible est mis de côté
-/// (`phrases.illisible.json`) plutôt qu'écrasé, pour ne pas perdre ce que l'utilisateur a écrit.
-pub fn charger(dossier: &Path) -> Phrases {
-    let fichier = chemin(dossier);
+/// Lit le fichier de phrases de la langue, ou le crée avec les phrases par défaut. Un fichier illisible
+/// est mis de côté (`….illisible.json`) plutôt qu'écrasé, pour ne pas perdre ce que l'utilisateur a écrit.
+pub fn charger(dossier: &Path, l: Langue) -> Phrases {
+    let fichier = chemin(dossier, l);
     match fs::read_to_string(&fichier) {
-        Ok(texte) => match lire(&texte) {
+        Ok(texte) => match lire(&texte, l) {
             Ok(p) => p,
             Err(_) => {
-                let _ = fs::rename(&fichier, dossier.join("phrases.illisible.json"));
-                let p = Phrases::defaut();
+                let _ = fs::rename(&fichier, fichier.with_extension("illisible.json"));
+                let p = Phrases::defaut(l);
                 enregistrer(dossier, &p);
                 p
             }
         },
         Err(_) => {
-            let p = Phrases::defaut();
+            let p = Phrases::defaut(l);
             enregistrer(dossier, &p);
             p
         }
     }
 }
 
-pub fn lire(texte: &str) -> serde_json::Result<Phrases> {
-    let mut p: Phrases = serde_json::from_str(texte.trim_start_matches('\u{feff}'))?;
+pub fn lire(texte: &str, l: Langue) -> serde_json::Result<Phrases> {
+    let table = serde_json::from_str(texte.trim_start_matches('\u{feff}'))?;
+    let mut p = Phrases { langue: l, table };
     p.completer();
     Ok(p)
 }
 
 pub fn enregistrer(dossier: &Path, p: &Phrases) -> bool {
-    match serde_json::to_string_pretty(p) {
-        Ok(texte) => fs::create_dir_all(dossier).and_then(|_| fs::write(chemin(dossier), texte)).is_ok(),
+    match serde_json::to_string_pretty(&p.table) {
+        Ok(texte) => fs::create_dir_all(dossier).and_then(|_| fs::write(chemin(dossier, p.langue), texte)).is_ok(),
         Err(_) => false,
     }
 }
 
 thread_local! {
     /// Phrases en cours, partagées par le blob et la fenêtre « Phrases » (même thread d'interface).
-    static ACTUELLES: RefCell<Phrases> = RefCell::new(Phrases::defaut());
+    static ACTUELLES: RefCell<Phrases> = RefCell::new(Phrases::defaut(Langue::Fr));
     /// Phrase à montrer tout de suite dans la bulle (bouton « Essayer »).
     static ESSAI: RefCell<Option<String>> = const { RefCell::new(None) };
 }
@@ -307,49 +436,90 @@ pub fn prendre_essai() -> Option<String> {
 mod tests {
     use super::*;
 
+    const LANGUES: [Langue; 2] = [Langue::Fr, Langue::En];
+
     #[test]
     fn chaque_categorie_a_des_phrases_par_defaut_avec_des_variables_connues() {
-        for c in CATEGORIES {
-            let v = defaut_de(c.cle);
-            assert!(!v.is_empty(), "{}", c.cle);
-            for s in v {
-                let mut reste = s.to_string();
-                for (var, _) in VARIABLES {
-                    reste = reste.replace(var, "");
+        for l in LANGUES {
+            for c in CATEGORIES {
+                let v = defaut_de(c.cle, l);
+                assert!(!v.is_empty(), "{l:?} {}", c.cle);
+                for s in v {
+                    let mut reste = s.to_string();
+                    for (var, _) in VARIABLES {
+                        reste = reste.replace(var, "");
+                    }
+                    assert!(!reste.contains('{') && !reste.contains('}'), "{l:?} : {s}");
                 }
-                assert!(!reste.contains('{') && !reste.contains('}'), "{s}");
+            }
+        }
+    }
+
+    #[test]
+    fn fr_et_en_ont_les_memes_categories_de_phrases() {
+        for c in CATEGORIES {
+            assert!(!defaut_fr(c.cle).is_empty() && !defaut_en(c.cle).is_empty(), "{}", c.cle);
+        }
+        assert!(defaut_fr("inconnue").is_empty() && defaut_en("inconnue").is_empty());
+    }
+
+    #[test]
+    fn chaque_categorie_et_variable_est_traduite() {
+        for l in LANGUES {
+            for c in CATEGORIES {
+                assert_ne!(textes::t_en(l, c.nom), c.nom, "{l:?} {}", c.nom);
+                assert_ne!(textes::t_en(l, c.quand), c.quand, "{l:?} {}", c.quand);
+            }
+            for (_, d) in VARIABLES {
+                assert_ne!(textes::t_en(l, d), *d, "{l:?} {d}");
             }
         }
     }
 
     #[test]
     fn un_fichier_ancien_recoit_les_categories_manquantes() {
-        let p = lire("\u{feff}{\"content\": [\"Coucou\"]}").unwrap();
+        let p = lire("\u{feff}{\"content\": [\"Coucou\"]}", Langue::Fr).unwrap();
         assert_eq!(p.de("content"), ["Coucou"]);
         assert!(!p.de("nuit").is_empty());
     }
 
     #[test]
     fn une_categorie_videe_reprend_ses_phrases_par_defaut() {
-        let mut p = Phrases::defaut();
-        p.de_mut("ram").clear();
-        assert_eq!(p.reserve(&["ram"]).len(), defaut_de("ram").len());
-        p.de_mut("ram").push("Miam".into());
-        assert_eq!(p.reserve(&["ram"]), ["Miam"]);
+        for l in LANGUES {
+            let mut p = Phrases::defaut(l);
+            p.de_mut("ram").clear();
+            assert_eq!(p.reserve(&["ram"]), defaut_de("ram", l));
+            p.de_mut("ram").push("Miam".into());
+            assert_eq!(p.reserve(&["ram"]), ["Miam"]);
+        }
     }
 
     #[test]
     fn aller_retour_et_fichier_abime_mis_de_cote() {
         let dossier = std::env::temp_dir().join(format!("voidblob-phrases-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dossier);
-        let mut p = charger(&dossier);
-        assert_eq!(p, Phrases::defaut());
+        let mut p = charger(&dossier, Langue::Fr);
+        assert_eq!(p, Phrases::defaut(Langue::Fr));
         p.de_mut("jeu").push("GG".into());
         assert!(enregistrer(&dossier, &p));
-        assert_eq!(charger(&dossier), p);
-        fs::write(chemin(&dossier), "{ pas du json").unwrap();
-        assert_eq!(charger(&dossier), Phrases::defaut());
+        assert_eq!(charger(&dossier, Langue::Fr), p);
+        fs::write(chemin(&dossier, Langue::Fr), "{ pas du json").unwrap();
+        assert_eq!(charger(&dossier, Langue::Fr), Phrases::defaut(Langue::Fr));
         assert!(dossier.join("phrases.illisible.json").exists());
+        let _ = fs::remove_dir_all(dossier);
+    }
+
+    #[test]
+    fn chaque_langue_a_son_fichier() {
+        let dossier = std::env::temp_dir().join(format!("voidblob-phrases-langues-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dossier);
+        let mut fr = charger(&dossier, Langue::Fr);
+        fr.de_mut("jeu").push("À toi !".into());
+        assert!(enregistrer(&dossier, &fr));
+        let en = charger(&dossier, Langue::En);
+        assert_eq!(en, Phrases::defaut(Langue::En));
+        assert!(dossier.join("phrases.en.json").exists());
+        assert_eq!(charger(&dossier, Langue::Fr), fr);
         let _ = fs::remove_dir_all(dossier);
     }
 }

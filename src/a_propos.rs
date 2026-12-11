@@ -6,9 +6,11 @@
 
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_ICONINFORMATION, MB_YESNO, SW_SHOWNORMAL};
+use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, SW_SHOWNORMAL};
 
 use crate::notification::texte;
+use crate::question;
+use crate::textes::{t, tf};
 
 /// Page du code source (obligatoire avec la GPL).
 pub const CODE_SOURCE: &str = "https://github.com/Mr-Aurevo-X/VoidBlob";
@@ -18,24 +20,21 @@ const ORIGINE_BUILD: &str = "mr-aurevo-x/voidblob";
 
 pub fn texte_a_propos() -> String {
     format!(
-        "VoidBlob {version}\n\
-         Le blob veille sur ta machine, ne touche à rien, et rougit quand le processeur s'essouffle.\n\n\
-         Copyright (C) 2026 Mr-Aurevo-X\n\
-         Logiciel libre sous licence GNU GPL version 3 ou ultérieure.\n\
-         Fourni tel quel, sans aucune garantie.\n\n\
-         Code source : {CODE_SOURCE}\n\
-         Build : {ORIGINE_BUILD}\n\n\
-         Ouvrir la page du code source dans le navigateur ?",
+        "VoidBlob {version}\n{devise}\n\n\
+         Copyright (C) 2026 Mr-Aurevo-X\n{licence}\n{garantie}\n\n{source}\n{build}\n\n{ouvrir}",
         version = env!("CARGO_PKG_VERSION"),
+        devise = t("apropos.devise"),
+        licence = t("apropos.licence"),
+        garantie = t("apropos.garantie"),
+        source = tf("apropos.source", &[("url", CODE_SOURCE)]),
+        build = tf("apropos.build", &[("origine", ORIGINE_BUILD)]),
+        ouvrir = t("apropos.ouvrir"),
     )
 }
 
-/// Montre la boîte « À propos ». Le navigateur ne s'ouvre que si l'utilisateur clique « Oui ».
+/// Montre la boîte « À propos ». Le navigateur ne s'ouvre que si l'utilisateur répond oui.
 pub fn montrer(hwnd: HWND) {
-    let (corps, titre) = (texte(&texte_a_propos()), texte("À propos de VoidBlob"));
-    // SAFETY : textes terminés par un zéro, vivants pendant l'appel ; `hwnd` est notre fenêtre.
-    let choix = unsafe { MessageBoxW(hwnd, corps.as_ptr(), titre.as_ptr(), MB_YESNO | MB_ICONINFORMATION) };
-    if choix == IDYES {
+    if question::demander(hwnd, &texte_a_propos(), t("apropos.titre"), MB_ICONINFORMATION) {
         let (verbe, adresse) = (texte("open"), texte(CODE_SOURCE));
         // SAFETY : textes terminés par un zéro ; les autres pointeurs sont nuls, comme le permet l'API.
         unsafe {
@@ -47,13 +46,22 @@ pub fn montrer(hwnd: HWND) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::langue::{self, Langue};
 
     #[test]
-    fn le_texte_donne_version_licence_garantie_et_source() {
-        let t = texte_a_propos();
-        assert!(t.contains(env!("CARGO_PKG_VERSION")));
-        assert!(t.contains("GPL version 3 ou ultérieure"));
-        assert!(t.contains("sans aucune garantie"));
-        assert!(t.contains("https://github.com/Mr-Aurevo-X/VoidBlob"));
+    fn le_texte_donne_version_licence_garantie_et_source_dans_les_deux_langues() {
+        // Seul test qui change la langue globale : les autres passent la langue en paramètre.
+        langue::definir(Langue::Fr);
+        let fr = texte_a_propos();
+        assert!(fr.contains("GPL version 3 ou ultérieure") && fr.contains("sans aucune garantie"));
+        langue::definir(Langue::En);
+        let en = texte_a_propos();
+        langue::definir(Langue::Fr);
+        assert!(en.contains("version 3 or later") && en.contains("without any warranty"));
+        for t in [fr, en] {
+            assert!(t.contains(env!("CARGO_PKG_VERSION")));
+            assert!(t.contains("https://github.com/Mr-Aurevo-X/VoidBlob"));
+            assert!(t.contains(ORIGINE_BUILD));
+        }
     }
 }

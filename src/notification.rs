@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Mr-Aurevo-X
 
-//! Icône dans la zone de notification : afficher / cacher, taille, à propos, quitter. Win32 pur.
+//! Icône dans la zone de notification : afficher / cacher, taille, langue, à propos, quitter. Win32 pur.
 
 use std::ptr::null_mut;
 
@@ -22,6 +22,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::config::Taille;
 use crate::dessin;
+use crate::langue::Langue;
+use crate::textes::t;
 
 /// Message envoyé à la fenêtre par l'icône.
 pub const WM_ICONE: u32 = 0x8000 + 2;
@@ -35,6 +37,8 @@ pub const CMD_A_PROPOS: u32 = 4;
 pub const CMD_PETIT: u32 = 11;
 pub const CMD_MOYEN: u32 = 12;
 pub const CMD_GRAND: u32 = 13;
+pub const CMD_FRANCAIS: u32 = 21;
+pub const CMD_ANGLAIS: u32 = 22;
 
 pub fn texte(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
@@ -119,21 +123,27 @@ pub fn retirer(hwnd: HWND, icone: HICON) {
 }
 
 /// Ouvre le menu au curseur et renvoie la commande choisie (0 si aucune).
-pub fn menu(hwnd: HWND, cache: bool, taille: Taille) -> u32 {
+pub fn menu(hwnd: HWND, cache: bool, taille: Taille, langue: Langue) -> u32 {
     // SAFETY : menus créés et détruits ici ; les textes vivent jusqu'à la fin de la fonction.
     unsafe {
         let principal = CreatePopupMenu();
         let tailles = CreatePopupMenu();
-        let coche = |t: Taille| if t == taille { MF_STRING | MF_CHECKED } else { MF_STRING };
-        let (petit, moyen, grand) = (texte("Petit"), texte("Moyen"), texte("Grand"));
-        AppendMenuW(tailles, coche(Taille::Petit), CMD_PETIT as usize, petit.as_ptr());
-        AppendMenuW(tailles, coche(Taille::Moyen), CMD_MOYEN as usize, moyen.as_ptr());
-        AppendMenuW(tailles, coche(Taille::Grand), CMD_GRAND as usize, grand.as_ptr());
-        let afficher = texte(if cache { "Afficher le blob" } else { "Cacher le blob" });
-        let (taille_txt, phrases, quitter) = (texte("Taille"), texte("Phrases…"), texte("Quitter"));
-        let a_propos = texte("À propos de VoidBlob…");
+        let langues = CreatePopupMenu();
+        let coche = |oui: bool| if oui { MF_STRING | MF_CHECKED } else { MF_STRING };
+        let (petit, moyen, grand) = (texte(t("menu.petit")), texte(t("menu.moyen")), texte(t("menu.grand")));
+        AppendMenuW(tailles, coche(taille == Taille::Petit), CMD_PETIT as usize, petit.as_ptr());
+        AppendMenuW(tailles, coche(taille == Taille::Moyen), CMD_MOYEN as usize, moyen.as_ptr());
+        AppendMenuW(tailles, coche(taille == Taille::Grand), CMD_GRAND as usize, grand.as_ptr());
+        let (francais, anglais) = (texte(t("menu.francais")), texte(t("menu.anglais")));
+        AppendMenuW(langues, coche(langue == Langue::Fr), CMD_FRANCAIS as usize, francais.as_ptr());
+        AppendMenuW(langues, coche(langue == Langue::En), CMD_ANGLAIS as usize, anglais.as_ptr());
+        let afficher = texte(t(if cache { "menu.afficher" } else { "menu.cacher" }));
+        let (taille_txt, langue_txt) = (texte(t("menu.taille")), texte(t("menu.langue")));
+        let (phrases, a_propos, quitter) =
+            (texte(t("menu.phrases")), texte(t("menu.a_propos")), texte(t("menu.quitter")));
         AppendMenuW(principal, MF_STRING, CMD_AFFICHER as usize, afficher.as_ptr());
         AppendMenuW(principal, MF_POPUP, tailles as usize, taille_txt.as_ptr());
+        AppendMenuW(principal, MF_POPUP, langues as usize, langue_txt.as_ptr());
         AppendMenuW(principal, MF_STRING, CMD_PHRASES as usize, phrases.as_ptr());
         AppendMenuW(principal, MF_STRING, CMD_A_PROPOS as usize, a_propos.as_ptr());
         AppendMenuW(principal, MF_SEPARATOR, 0, null_mut());
@@ -146,7 +156,7 @@ pub fn menu(hwnd: HWND, cache: bool, taille: Taille) -> u32 {
         let choix =
             TrackPopupMenu(principal, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, p.x, p.y, 0, hwnd, null_mut());
         PostMessageW(hwnd, WM_NULL, 0, 0);
-        DestroyMenu(principal); // détruit aussi le sous-menu
+        DestroyMenu(principal); // détruit aussi les sous-menus
         choix as u32
     }
 }
