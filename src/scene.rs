@@ -53,8 +53,29 @@ pub struct Z {
     pub opacite: f32,
 }
 
+/// Forme du corps : centre, rayon de base, amplitude d'ondulation et temps,
+/// de quoi retrouver le rayon déformé à n'importe quel angle.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(not(test), allow(dead_code))]
+pub struct Forme {
+    pub cx: f32,
+    pub cy: f32,
+    pub r: f32,
+    pub ondulation: f32,
+    pub t: f32,
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+impl Forme {
+    /// Rayon du contour à l'angle `angle` : r·(1 + ondulation·déformation).
+    pub fn rayon_a(&self, angle: f32) -> f32 {
+        self.r * (1.0 + self.ondulation * deformation(angle, self.t))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
+    pub forme: Forme,
     /// Contour du corps : point de départ puis courbes fermées.
     pub corps_depart: Point,
     pub corps: [Cubique; POINTS],
@@ -179,6 +200,7 @@ pub fn calculer_scene(a: &Apparence, t: f32, clignement: f32, sursaut: f32) -> S
     let pts = contour(CX, CY, r, t, a.ondulation);
     let couleur = couleur_stress(a.stress);
     Scene {
+        forme: Forme { cx: CX, cy: CY, r, ondulation: a.ondulation, t },
         corps_depart: pts[0],
         corps: courbe_fermee(&pts),
         couleur,
@@ -215,6 +237,17 @@ mod tests {
     fn sans_ondulation_le_contour_est_un_cercle() {
         for q in contour(50.0, 50.0, 20.0, 3.0, 0.0) {
             assert!(proche(((q.x - 50.0).powi(2) + (q.y - 50.0).powi(2)).sqrt(), 20.0));
+        }
+    }
+
+    #[test]
+    fn la_forme_redonne_le_contour() {
+        let s = calculer_scene(&apparence(Humeur::Essouffle), 2.7, 0.0, 0.0);
+        let pts = contour(s.forme.cx, s.forme.cy, s.forme.r, s.forme.t, s.forme.ondulation);
+        for q in pts {
+            let a = (q.y - s.forme.cy).atan2(q.x - s.forme.cx);
+            let d = ((q.x - s.forme.cx).powi(2) + (q.y - s.forme.cy).powi(2)).sqrt();
+            assert!(proche(d, s.forme.rayon_a(a)), "{d} contre {}", s.forme.rayon_a(a));
         }
     }
 
