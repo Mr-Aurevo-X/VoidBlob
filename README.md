@@ -16,7 +16,7 @@ Design spec (internal, in French): `docs/SPEC.md`. The name is provisional.
   - Its colour is interpolated between cyan `#6a9bb8` and red `#e03545`.
 - 7 moods: happy, bloated (RAM), out of breath (CPU), hungry (disk), bored (idle), asleep (idle for a long time, or at night), game standby (full screen). Transitions are smooth (~550 ms).
 - Measurements are taken every 5 s on a separate thread. The mood is computed by a pure function with smoothing: an alert must last before it turns on, and must drop below the threshold minus a margin before it turns off. The window is only notified when the mood changes.
-- **Click**: the blob jumps and a speech bubble shows a sentence with the real figure. It closes after 6 s or on the next click. The text uses Windows' Segoe UI font, loaded only while the bubble is open.
+- **Click**: the blob jumps and a speech bubble shows a sentence with the real figure. It knows the exact local time and the day (« Il est 3 h 12… tu ne dors pas ? »), notices when you are still active at night, suggests a break after 2 hours in front of the screen without one (5 min idle or sleep counts as a break), and never says the same sentence twice in a row. It closes after 6 s or on the next click. The text uses Windows' Segoe UI font, loaded only while the bubble is open.
 - **Game standby**: when an application is full screen, or when a game from the `jeux` list is in the foreground (even in borderless windowed mode), the window hides and the animation stops. Only full screen and the time of day are still measured. The blob comes back 10 s after you leave the game.
 - **Notification-area icon**, also drawn in code: a left click shows or hides the blob. A right click on the icon, or on the blob itself, opens a menu (show or hide, size small / medium / large, quit). Windows 11 often hides new icons behind the ^ arrow next to the clock: right-clicking the blob is the quickest way in.
 
@@ -81,7 +81,7 @@ For comparison, the first version (Tauri + React + WebView2) used 96 MB of priva
 - A game in borderless windowed mode that is not in the `jeux` list is not detected: add it to the list.
 - The executable has no file icon yet.
 - The interface text (bubble, menu) is in French.
-- The notification-area menu (size, quit) is covered by tests and compilation but has not yet been clicked by hand. The left click on the icon has been checked for real.
+- The menu (right click on the blob or on the icon) has been opened by hand. The left click on the icon has been checked for real.
 
 ## License
 

@@ -8,9 +8,12 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::capteurs::Capteurs;
-use crate::humeur::{evaluer, Humeur, Lissage, Mesure, Seuils};
+use crate::humeur::{est_nuit, evaluer, Humeur, Lissage, Mesure, Seuils};
 
 pub const PERIODE: Duration = Duration::from_secs(5);
+
+/// Une inactivité au moins aussi longue compte comme une pause : la session repart de zéro.
+pub const PAUSE_S: u64 = 5 * 60;
 
 /// Dernier état connu, lu au clic pour la bulle.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -20,11 +23,23 @@ pub struct Instantane {
     pub ram: Option<f32>,
     pub disque: Option<f32>,
     pub inactif_s: Option<u64>,
+    /// Dans la plage de nuit de `seuils.json`.
+    pub nuit: bool,
+    /// Temps passé devant le PC depuis la dernière pause, en secondes.
+    pub session_s: Option<u64>,
 }
 
 impl Default for Instantane {
     fn default() -> Self {
-        Self { humeur: Humeur::Content, cpu: None, ram: None, disque: None, inactif_s: None }
+        Self {
+            humeur: Humeur::Content,
+            cpu: None,
+            ram: None,
+            disque: None,
+            inactif_s: None,
+            nuit: false,
+            session_s: None,
+        }
     }
 }
 
@@ -37,6 +52,7 @@ impl Instantane {
             ram: m.ram_pct.or(self.ram),
             disque: m.disque_pct.or(self.disque),
             inactif_s: m.inactif_s.or(self.inactif_s),
+            ..self
         }
     }
 }
@@ -55,16 +71,27 @@ pub fn demarrer(seuils: Seuils, partage: Partage, changement: impl Fn(Humeur) + 
             let mut humeur = Humeur::Content;
             let mut precedent = Instant::now();
             let mut premier = true;
+            let mut debut_session: Option<Instant> = None;
             loop {
                 // Après une mise en veille du PC, on ne compte pas les heures passées comme une durée d'alerte.
-                let dt = if premier { 0 } else { precedent.elapsed().as_secs().min(3 * PERIODE.as_secs()) };
+                let ecoule = precedent.elapsed().as_secs();
+                let dt = if premier { 0 } else { ecoule.min(3 * PERIODE.as_secs()) };
                 precedent = Instant::now();
 
                 let m = if humeur == Humeur::VeilleJeu { capteurs.mesurer_en_jeu() } else { capteurs.mesurer() };
                 let (l, nouvelle) = evaluer(lissage, &m, dt, &seuils);
                 lissage = l;
+                // Une mise en veille, ou une inactivité assez longue, est une pause.
+                let pause = ecoule > 3 * PERIODE.as_secs() || m.inactif_s.is_some_and(|s| s >= PAUSE_S);
+                if pause {
+                    debut_session = None;
+                } else if m.inactif_s.is_some() {
+                    debut_session.get_or_insert_with(Instant::now);
+                }
+                let nuit = est_nuit(m.heure, seuils.nuit_debut_h, seuils.nuit_fin_h);
+                let session_s = debut_session.map(|d| d.elapsed().as_secs());
                 if let Ok(mut i) = partage.lock() {
-                    *i = i.avec(nouvelle, &m);
+                    *i = Instantane { nuit, session_s, ..i.avec(nouvelle, &m) };
                 }
                 if nouvelle != humeur || premier {
                     humeur = nouvelle;

@@ -34,7 +34,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::apparence::{apparence, ecart, ips, rapprocher, Apparence};
 use crate::bulle::texte_bulle;
-use crate::capteurs::heure_locale;
+use crate::capteurs::moment_local;
 use crate::config::{self, EtatFenetre, Taille};
 use crate::dessin::{self, PlanBulle};
 use crate::humeur::Humeur;
@@ -173,6 +173,7 @@ struct App {
     cache_par_utilisateur: bool,
     en_jeu: bool,
     bulle: Option<Bulle>,
+    derniere_phrase: String,
     police: Option<FontVec>,
     glisser: Option<Glisser>,
     partage: Partage,
@@ -366,7 +367,16 @@ impl App {
     fn ouvrir_bulle(&mut self) {
         let instantane = self.partage.lock().map(|i| *i).unwrap_or_default();
         let e = crate::mesure::Instantane { humeur: self.humeur, ..instantane };
-        let phrase = texte_bulle(&e, heure_locale(), self.alea.suivant());
+        let maintenant = moment_local();
+        let mut phrase = texte_bulle(&e, maintenant, self.alea.suivant());
+        // Pas deux fois la même phrase de suite.
+        for _ in 0..4 {
+            if phrase != self.derniere_phrase {
+                break;
+            }
+            phrase = texte_bulle(&e, maintenant, self.alea.suivant());
+        }
+        self.derniere_phrase.clone_from(&phrase);
         if self.police.is_none() {
             self.police = dessin::charger_police();
         }
@@ -649,6 +659,7 @@ pub fn lancer(dossier: PathBuf, partage: Partage, demarrer_mesures: impl FnOnce(
             cache_par_utilisateur: false,
             en_jeu: false,
             bulle: None,
+            derniere_phrase: String::new(),
             police: None,
             glisser: None,
             partage,

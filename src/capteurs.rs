@@ -148,14 +148,33 @@ pub fn processus_premier_plan() -> Option<String> {
     }
 }
 
+/// Heure locale exacte, avec le jour de la semaine.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Moment {
+    pub heure: u8,
+    pub minute: u8,
+    /// 0 = dimanche, 6 = samedi.
+    pub jour: u8,
+}
+
+impl Moment {
+    pub fn week_end(self) -> bool {
+        self.jour == 0 || self.jour == 6
+    }
+}
+
 #[cfg(windows)]
-pub fn heure_locale() -> u8 {
+pub fn moment_local() -> Moment {
     use windows_sys::Win32::Foundation::SYSTEMTIME;
     use windows_sys::Win32::System::SystemInformation::GetLocalTime;
     // SAFETY : SYSTEMTIME est une structure de données simple, remplie par Windows.
     let mut t: SYSTEMTIME = unsafe { std::mem::zeroed() };
     unsafe { GetLocalTime(&mut t) };
-    t.wHour as u8
+    Moment { heure: t.wHour as u8, minute: t.wMinute as u8, jour: t.wDayOfWeek as u8 }
+}
+
+pub fn heure_locale() -> u8 {
+    moment_local().heure
 }
 
 #[cfg(not(windows))]
@@ -171,8 +190,8 @@ pub fn processus_premier_plan() -> Option<String> {
     None
 }
 #[cfg(not(windows))]
-pub fn heure_locale() -> u8 {
-    12
+pub fn moment_local() -> Moment {
+    Moment { heure: 12, minute: 0, jour: 3 }
 }
 
 #[cfg(test)]
