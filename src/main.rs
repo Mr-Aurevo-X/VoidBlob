@@ -12,6 +12,7 @@ mod capteurs;
 mod config;
 mod couleur;
 mod dessin;
+mod eclairage;
 mod editeur;
 mod fenetre;
 mod humeur;
