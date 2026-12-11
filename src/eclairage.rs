@@ -23,7 +23,8 @@ fn produit(a: [f32; 3], b: [f32; 3]) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-/// Direction de la lumière (repère écran, y vers le bas) : en haut à gauche, vers nous.
+/// Direction de la lumière (repère écran, y vers le bas) : en haut à gauche, vers nous, comme une
+/// lampe de bureau penchée sur un bocal de gelée : le reflet se pose donc en haut à gauche du corps.
 /// C'est (-0,45, -0,55, 0,7) normalisé ; un test vérifie la valeur.
 const LUMIERE: [f32; 3] = [-0.451_129_2, -0.551_380_2, 0.701_756_6];
 
