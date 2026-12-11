@@ -18,7 +18,7 @@ Design spec (internal, in French): `docs/SPEC.md`. The name is provisional.
 - Measurements are taken every 5 s on a separate thread. The mood is computed by a pure function with smoothing: an alert must last before it turns on, and must drop below the threshold minus a margin before it turns off. The window is only notified when the mood changes.
 - **Click**: the blob jumps and a speech bubble shows a sentence with the real figure. It closes after 6 s or on the next click. The text uses Windows' Segoe UI font, loaded only while the bubble is open.
 - **Game standby**: when an application is full screen, or when a game from the `jeux` list is in the foreground (even in borderless windowed mode), the window hides and the animation stops. Only full screen and the time of day are still measured. The blob comes back 10 s after you leave the game.
-- **Notification-area icon**, also drawn in code: a left click shows or hides the blob. A right click opens a menu (show or hide, size small / medium / large, quit).
+- **Notification-area icon**, also drawn in code: a left click shows or hides the blob. A right click on the icon, or on the blob itself, opens a menu (show or hide, size small / medium / large, quit). Windows 11 often hides new icons behind the ^ arrow next to the clock: right-clicking the blob is the quickest way in.
 
 ## Privacy
 

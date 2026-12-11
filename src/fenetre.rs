@@ -28,7 +28,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostMessageW, PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
     TranslateMessage, UpdateLayeredWindow, HICON, HWND_TOPMOST, IDC_HAND, MSG, SWP_NOACTIVATE, SWP_NOSIZE,
     SWP_NOMOVE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA, WM_CAPTURECHANGED, WM_CLOSE, WM_CONTEXTMENU, WM_DESTROY,
-    WM_DPICHANGED, WM_ENDSESSION, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED,
+    WM_DPICHANGED, WM_ENDSESSION, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
@@ -563,6 +563,14 @@ unsafe extern "system" fn procedure(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                     }
                 }
                 _ => {}
+            }
+            0
+        }
+        // Clic droit sur le blob : même menu que l'icône, qui reste souvent cachée sous « ^ » dans Windows 11.
+        WM_RBUTTONUP => {
+            if let Some((cache, taille)) = avec(|a| (a.cache_par_utilisateur, a.etat.taille)) {
+                let cmd = notification::menu(hwnd, cache, taille);
+                avec(|a| a.commande(cmd));
             }
             0
         }
