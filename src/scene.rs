@@ -1,5 +1,5 @@
-// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Mr-Aurevo-X
 
 //! Calcul pur de tout ce qu'il faut dessiner, dans un repère 100 × 100 (le côté de la fenêtre du blob).
 

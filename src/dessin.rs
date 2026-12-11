@@ -1,5 +1,5 @@
-// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Mr-Aurevo-X
 
 //! Rendu de la scène en pixels avec tiny-skia : le blob, la bulle et l'icône. Tout est dessiné en code.
 

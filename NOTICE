@@ -1,28 +1,31 @@
-Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+VoidBlob
+Copyright (C) 2026 Mr-Aurevo-X
+https://github.com/Mr-Aurevo-X/VoidBlob
 
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
 
-This software is licensed under the PolyForm Noncommercial License 1.0.0.
-See the LICENSE file for the full terms.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program (file LICENSE). If not, see <https://www.gnu.org/licenses/>.
+
+Versions published before 0.3.0 were released under the PolyForm Noncommercial
+License 1.0.0 and stay under that licence.
 
 Third-party components
 ----------------------
 
-The VoidBlob executable statically links the following Rust crates, each
-under its own upstream licence (the full texts are in each crate's source
-distribution on https://crates.io):
-
-- tiny-skia, tiny-skia-path (BSD-3-Clause), Copyright the tiny-skia authors
-- ab_glyph, ab_glyph_rasterizer, owned_ttf_parser (Apache-2.0), Alex Butler
-- ttf-parser (MIT OR Apache-2.0), Yevhenii Reizner
-- sysinfo (MIT), Guillaume Gomez
-- serde, serde_core, serde_json, itoa (MIT OR Apache-2.0), Erick Tryzelaar, David Tolnay
-- windows, windows-core, windows-result, windows-link, windows-sys,
-  windows-targets, windows_x86_64_msvc (MIT OR Apache-2.0), Microsoft
-- ntapi (Apache-2.0 OR MIT), winapi (MIT OR Apache-2.0)
-- arrayref (BSD-2-Clause), arrayvec, cfg-if, libc, log (MIT OR Apache-2.0),
-  bytemuck (Zlib OR Apache-2.0 OR MIT), memchr (Unlicense OR MIT),
-  strict-num (MIT), zmij (MIT)
+The VoidBlob executable statically links Rust crates published under MIT,
+Apache-2.0, BSD-2-Clause, BSD-3-Clause, Zlib, Unicode-3.0 and Unlicense terms.
+The list and the full licence texts are in THIRD_PARTY_NOTICES.md.
 
 The Segoe UI font is not distributed with VoidBlob: it is loaded at run time
 from the user's Windows installation.
+
+The names "VoidBlob" and "Mr-Aurevo-X" and the VoidBlob icon are covered by
+TRADEMARK.md, which does not restrict any right granted by the GPL.

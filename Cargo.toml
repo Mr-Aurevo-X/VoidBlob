@@ -3,7 +3,9 @@ name = "voidblob"
 version = "0.2.0"
 description = "VoidBlob, un Tamagotchi pour PC qui réagit à l'état réel de l'ordinateur"
 authors = ["Mr-Aurevo-X"]
-license = "PolyForm-Noncommercial-1.0.0"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mr-Aurevo-X/VoidBlob"
+homepage = "https://mr-aurevo-x.github.io"
 edition = "2021"
 rust-version = "1.92"
 

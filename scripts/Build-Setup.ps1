@@ -1,5 +1,5 @@
 # Construit l'installateur de VoidBlob : dist\VoidBlob-Setup-<version>.exe (Inno Setup 6).
-# Contenu installé : VoidBlob.exe + LICENSE, NOTICE, TRADEMARK.md, par utilisateur, sans droits administrateur.
+# Contenu installé : VoidBlob.exe + LICENSE, NOTICE, TRADEMARK.md, THIRD_PARTY_NOTICES.md, par utilisateur, sans droits administrateur.
 # Option proposée : lancer VoidBlob à l'ouverture de session. Aucune donnée utilisateur n'est embarquée.
 $ErrorActionPreference = 'Stop'
 $racine = Split-Path -Parent $PSScriptRoot
