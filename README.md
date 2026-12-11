@@ -15,12 +15,11 @@ It swells when RAM is full, turns red when the CPU is busy, gets bored when you 
 - **A living blob**, drawn in code with tiny-skia (no webview, no GPU): breathing body lit like a 3D jelly, halo, blinking eyes, mouth, eyebrows, cheeks and « z z z ». Its colour moves between cyan `#6a9bb8` and red `#e03545`.
 - **7 moods** from real measurements taken every 5 s: happy, bloated (RAM), out of breath (CPU), hungry (disk), bored (idle), asleep (long idle or night), game standby. Alerts must last before they turn on, and transitions are smooth.
 - **Click it**: it jumps and a speech bubble says a sentence with the real figure. It knows the time and the day, notices when you are still up at night, suggests a break after 2 hours without one, and never repeats itself twice in a row.
-- **Phrases window** (menu → « Phrases… »): about 75 sentences in 18 categories that you can add, replace, delete, reset and try on the blob, with variables such as `{heure}`, `{cpu}`, `{ram}`, `{session}`.
+- **Phrases window** (menu → Phrases…): about 75 sentences in 18 categories, in each language, that you can add, replace, delete, reset and try on the blob, with variables such as `{heure}`, `{cpu}`, `{ram}`, `{session}`.
 - **Game standby**: in full screen, or when a game from your list is in front (even borderless), the blob hides and stops animating; it comes back 10 s after you leave the game.
 - **Stays out of the way**: always on top in the bottom-right corner, draggable, transparent areas let clicks through, position and size (small, medium, large) remembered. One instance at a time.
-- **Notification-area icon**: left click shows or hides the blob; right click on the icon or on the blob opens the menu (show/hide, size, phrases, about, quit).
-
-The interface text is in French.
+- **Notification-area icon**: left click shows or hides the blob; right click on the icon or on the blob opens the menu (show/hide, size, language, phrases, about, quit).
+- **English and French**: menu → Language. By default VoidBlob follows the language shared by the Mr-Aurevo-X apps, then the Windows display language.
 
 ## Download
 
@@ -45,10 +44,10 @@ Requirements: Windows 10 or 11, 64-bit.
 
 ## Privacy
 
-- No network request, ever: no telemetry, no update check, no account. The only link, in « À propos de VoidBlob… », opens the source page in your browser if you click « Oui ».
+- No network request, ever: no telemetry, no update check, no account. The only link, in About VoidBlob…, opens the source page in your browser if you answer yes.
 - It reads, with normal user rights: CPU, RAM and system-drive usage, the time since your last input (never the key), whether an app is full screen, and the file name of the program in front (compared with your game list, then forgotten). Never keystrokes, window titles or window contents.
 - Read-only: it never closes or changes anything.
-- It stores its settings in `%APPDATA%\be.voidblob.desktop\` (`seuils.json`, `phrases.json`, `fenetre.json`). Delete that folder to remove them.
+- It stores its settings in `%APPDATA%\be.voidblob.desktop\` (`seuils.json`, `phrases.json`, `phrases.en.json`, `fenetre.json`). Delete that folder to remove them. The language you pick is also written to `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`, shared with the other Mr-Aurevo-X apps.
 
 Details in [PRIVACY.md](PRIVACY.md).
 
@@ -57,8 +56,8 @@ Details in [PRIVACY.md](PRIVACY.md).
 In `%APPDATA%\be.voidblob.desktop\`:
 
 - `seuils.json`: mood thresholds, created on first launch (template: [`seuils.json`](seuils.json)). A missing field takes its default value; changes apply at the next launch. `jeux` lists the `.exe` names that trigger game standby (case and `.exe` optional); about a dozen common games are already listed, add yours or set `[]` to rely on full screen only.
-- `phrases.json`: the blob's sentences by category, also editable by hand. An unreadable file is set aside as `phrases.illisible.json`, never overwritten.
-- `fenetre.json`: the blob's position and size.
+- `phrases.json` (French) and `phrases.en.json` (English): the blob's sentences by category, also editable by hand. An unreadable file is set aside as `phrases.illisible.json` or `phrases.en.illisible.json`, never overwritten.
+- `fenetre.json`: the blob's position, size and language.
 
 ## Measured footprint
 
@@ -100,7 +99,7 @@ The icon (`assets/voidblob.ico`) is drawn from the blob itself and embedded with
 ## Known limitations
 
 - A game in borderless windowed mode that is not in the `jeux` list is not detected: add it to the list.
-- The interface text is in French only.
+- Variable names in sentences (`{heure}`, `{jour}`…) are French in both languages.
 
 ## Support the project
 

@@ -48,6 +48,7 @@ Les seuils sont dans un fichier de configuration, pas en dur dans le code.
 - **Double-clic** : mini panneau avec les chiffres réels.
 - Option « traversable » : les clics passent à travers le blob.
 - Icône dans la zone de notification : afficher / cacher, mode traversable, taille (petit / moyen / grand), démarrer avec Windows, quitter.
+- Interface en français et en anglais (menu « Langue ») : tous les textes passent par `src/textes.rs`, un test vérifie que les deux dictionnaires ont les mêmes clés. Par défaut, la langue commune des apps Mr-Aurevo-X (`%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`, clé `language`), puis le choix propre à VoidBlob, puis la langue de Windows. Phrases du blob : `phrases.json` (fr) et `phrases.en.json` (en).
 
 ## Rendu
 

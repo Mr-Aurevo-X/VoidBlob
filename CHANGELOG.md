@@ -3,7 +3,8 @@
 ## 0.3.0
 
 - License changed to GPL-3.0-or-later. Version 0.2.0 and earlier stay under the PolyForm Noncommercial License 1.0.0.
-- New « À propos de VoidBlob… » menu entry: version, licence, no-warranty notice and a link to the source code (opened in your browser only if you click « Oui »).
+- VoidBlob is now in English and French: menu, About box, Phrases window and the blob's sentences. Menu → Language; by default it follows the language shared by the Mr-Aurevo-X apps, then the Windows language. English sentences live in `phrases.en.json`; your existing `phrases.json` stays the French one.
+- New « About VoidBlob… » menu entry: version, licence, no-warranty notice and a link to the source code (opened in your browser only if you answer yes).
 - The body is lit pixel by pixel like a 3D jelly (specular highlight, light rim, bright core, soft shading), still without GPU and under 1 % CPU.
 - The executable now carries its product name, publisher, copyright and version in its file properties.
 - The installer shows the licence and ships `THIRD_PARTY_NOTICES.md` (licences of the bundled Rust crates); so does the portable zip.

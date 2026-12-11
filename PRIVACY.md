@@ -5,7 +5,7 @@ VoidBlob runs entirely on your computer.
 ## Network
 
 - VoidBlob makes **no network request**: no telemetry, no update check, no account, no analytics.
-- The only link is in **About VoidBlob** (menu → « À propos de VoidBlob… »): if you click « Oui », Windows opens `https://github.com/Mr-Aurevo-X/VoidBlob` in your default browser. That request is made by your browser, under GitHub's own privacy policy, and only when you click.
+- The only link is in **About VoidBlob** (menu → About VoidBlob…): if you answer yes, Windows opens `https://github.com/Mr-Aurevo-X/VoidBlob` in your default browser. That request is made by your browser, under GitHub's own privacy policy, and only when you click.
 
 ## What VoidBlob reads
 
@@ -21,19 +21,21 @@ VoidBlob never reads keystrokes, window titles, window contents, files or other 
 
 ## What VoidBlob stores
 
-Only in `%APPDATA%\be.voidblob.desktop\`:
+In `%APPDATA%\be.voidblob.desktop\`:
 
 | File | Content |
 | --- | --- |
 | `seuils.json` | mood thresholds and your game list |
-| `phrases.json` | the blob's sentences |
-| `fenetre.json` | the blob's position and size |
-| `phrases.illisible.json` | only if `phrases.json` could not be read: the unreadable copy, set aside |
+| `phrases.json`, `phrases.en.json` | the blob's sentences, in French and in English |
+| `fenetre.json` | the blob's position, size and language |
+| `phrases.illisible.json`, `phrases.en.illisible.json` | only if a phrases file could not be read: the unreadable copy, set aside |
+
+When you pick a language in the menu, VoidBlob also writes it (`"language": "fr"` or `"en"`) to `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`, the settings file shared by the Mr-Aurevo-X apps, so they use the same language. It changes only that key, and it never overwrites the file if it cannot read it.
 
 If you chose « start at sign-in » in the installer, there is also a `VoidBlob` value in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`.
 
 ## How to delete everything
 
-1. Quit VoidBlob (menu → « Quitter »).
+1. Quit VoidBlob (menu → Quit).
 2. Uninstall it from Windows Settings › Apps (this also removes the start-at-sign-in value), or delete the portable folder.
-3. Delete the folder `%APPDATA%\be.voidblob.desktop\`.
+3. Delete the folder `%APPDATA%\be.voidblob.desktop\`. If no other Mr-Aurevo-X app is installed, you can also delete `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`.
