@@ -1,2 +1,32 @@
+// Ressources de l'exécutable. Modèle : build.rs remplace les champs @…@ (version lue dans Cargo.toml,
+// chemin de l'icône) et compile la copie obtenue.
+
 // Icône de l'exécutable (menu Démarrer, Programmes et fonctionnalités, barre des tâches).
-1 ICON "voidblob.ico"
+1 ICON "@ICONE@"
+
+// Propriétés du fichier (clic droit > Propriétés > Détails).
+1 VERSIONINFO
+FILEVERSION @V1@,@V2@,@V3@,0
+PRODUCTVERSION @V1@,@V2@,@V3@,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Mr-Aurevo-X"
+      VALUE "FileDescription", "VoidBlob - desktop pet"
+      VALUE "FileVersion", "@VERSION@"
+      VALUE "InternalName", "voidblob"
+      VALUE "LegalCopyright", "Copyright (C) 2026 Mr-Aurevo-X - GPL-3.0-or-later"
+      VALUE "OriginalFilename", "VoidBlob.exe"
+      VALUE "ProductName", "VoidBlob"
+      VALUE "ProductVersion", "@VERSION@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
