@@ -488,6 +488,7 @@ mod tests {
         let mut calque = Pixmap::new(200, 200).unwrap();
         dessiner_blob(&mut px, &mut calque, s, 0.0, 0.0, 200.0);
         let k = 2.0;
+        // Suppose `forme.cx == CX` et `forme.cy == CY` : l'échelle `taille` se fait autour de (CX, CY).
         (px, (s.forme.cx + s.decalage.x) * k, (s.forme.cy + s.decalage.y) * k)
     }
 
@@ -551,6 +552,57 @@ mod tests {
         let (x1, _) = le_plus_clair(&px2, &s2, (cx2, cy2));
         let ecart = x1 as f32 - x0 as f32;
         assert!((ecart - 16.0).abs() <= 2.0, "décalage de {ecart} px au lieu de 16");
+    }
+
+    fn luminance(c: Rvb) -> f32 {
+        255.0 * (0.2126 * c.0 + 0.7152 * c.1 + 0.0722 * c.2)
+    }
+
+    #[test]
+    fn chaque_pixel_du_corps_recoit_l_eclairage_de_son_point() {
+        let mut s = scene_eclairage();
+        s.halo_opacite = 0.0;
+        s.joues_opacite = 0.0;
+        s.decalage.x += 8.0;
+        let (px, cx, cy) = rendre_200(&s);
+        let (k, t) = (2.0, Style::VOID_GLOW.taille);
+        // Rayon en bas à droite, loin des yeux et de la bouche : à 0,7·r, puis près du bord (0,93·r),
+        // où la couleur change vite d'un pixel à l'autre (un demi-pixel de travers s'y voit).
+        for f in [0.7, 0.93] {
+            let d = f * s.forme.r * k * t * std::f32::consts::FRAC_1_SQRT_2;
+            let (x, y) = ((cx + d) as u32, (cy + d) as u32);
+            // Centre du pixel ramené dans le repère de la scène.
+            let dx = ((x as f32 + 0.5) / k - s.decalage.x - CX) / t;
+            let dy = ((y as f32 + 0.5) / k - s.decalage.y - CY) / t;
+            let n = normale_dome(dx, dy, s.forme.rayon_a(dy.atan2(dx)));
+            let attendu = eclairer(n, s.couleur, s.couleur_claire, &Style::VOID_GLOW.matiere);
+            let p = px.pixel(x, y).unwrap();
+            assert_eq!(p.alpha(), 255, "({x}, {y}) pas entièrement couvert");
+            for (v, e) in [(p.red(), attendu.0), (p.green(), attendu.1), (p.blue(), attendu.2)] {
+                assert!((v as f32 - e * 255.0).abs() <= 2.0, "({x}, {y}) : {p:?} au lieu de {attendu:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn le_pixel_le_plus_clair_atteint_le_pic_du_reflet() {
+        let s = scene_eclairage();
+        let (px, cx, cy) = rendre_200(&s);
+        let (x, y) = le_plus_clair(&px, &s, (cx, cy));
+        let p = px.pixel(x, y).unwrap();
+        let obtenu = luminance(Rvb(p.red() as f32 / 255.0, p.green() as f32 / 255.0, p.blue() as f32 / 255.0));
+        // Pic attendu : maximum de l'éclairage sur toutes les normales du dôme (grille fine).
+        let mut pic = 0.0f32;
+        for i in -100..=100 {
+            for j in -100..=100 {
+                let (dx, dy) = (i as f32 / 100.0, j as f32 / 100.0);
+                if dx.hypot(dy) <= 1.0 {
+                    let c = eclairer(normale_dome(dx, dy, 1.0), s.couleur, s.couleur_claire, &Style::VOID_GLOW.matiere);
+                    pic = pic.max(luminance(c));
+                }
+            }
+        }
+        assert!(obtenu >= pic - 4.0, "pixel le plus clair {obtenu}, pic attendu {pic}");
     }
 
     #[test]
