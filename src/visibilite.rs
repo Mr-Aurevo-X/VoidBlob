@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Qui décide si la fenêtre est visible : l'utilisateur (icône de notification) et la veille de jeu.
 
 use crate::humeur::Humeur;

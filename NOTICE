@@ -1,0 +1,28 @@
+Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+
+Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+
+This software is licensed under the PolyForm Noncommercial License 1.0.0.
+See the LICENSE file for the full terms.
+
+Third-party components
+----------------------
+
+The VoidBlob executable statically links the following Rust crates, each
+under its own upstream licence (the full texts are in each crate's source
+distribution on https://crates.io):
+
+- tiny-skia, tiny-skia-path (BSD-3-Clause), Copyright the tiny-skia authors
+- ab_glyph, ab_glyph_rasterizer, owned_ttf_parser (Apache-2.0), Alex Butler
+- ttf-parser (MIT OR Apache-2.0), Yevhenii Reizner
+- sysinfo (MIT), Guillaume Gomez
+- serde, serde_core, serde_json, itoa (MIT OR Apache-2.0), Erick Tryzelaar, David Tolnay
+- windows, windows-core, windows-result, windows-link, windows-sys,
+  windows-targets, windows_x86_64_msvc (MIT OR Apache-2.0), Microsoft
+- ntapi (Apache-2.0 OR MIT), winapi (MIT OR Apache-2.0)
+- arrayref (BSD-2-Clause), arrayvec, cfg-if, libc, log (MIT OR Apache-2.0),
+  bytemuck (Zlib OR Apache-2.0 OR MIT), memchr (Unlicense OR MIT),
+  strict-num (MIT), zmij (MIT)
+
+The Segoe UI font is not distributed with VoidBlob: it is loaded at run time
+from the user's Windows installation.

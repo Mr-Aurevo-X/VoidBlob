@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Lecture de l'état du PC. Lecture seule : rien n'est modifié, aucune frappe,
 //! aucun titre de fenêtre, aucun contenu n'est lu. Seul le nom de fichier du processus
 //! au premier plan est comparé à la liste de jeux, puis oublié.

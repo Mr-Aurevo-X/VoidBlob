@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Rendu de la scène en pixels avec tiny-skia : le blob, la bulle et l'icône. Tout est dessiné en code.
 
 use ab_glyph::{point, Font, FontVec, PxScale, ScaleFont};

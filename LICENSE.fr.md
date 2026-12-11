@@ -14,4 +14,4 @@ Le fichier `LICENSE` anglais contient le texte **verbatim** de la
 - **Aucune licence de marque** n’est accordée (voir `TRADEMARK.md`).
 - Logiciel fourni **EN L’ÉTAT**, sans garantie. Aucune obligation de mises à jour, correctifs ou maintenance.
 
-Composants tiers (Python, pywebview, WebView2, polices, etc.) restent sous leurs licences amont.
+Composants tiers (bibliothèques Rust liées dans l'exécutable : tiny-skia, ab_glyph, sysinfo, serde, windows-sys…) : ils restent sous leurs licences amont, listées dans `NOTICE`. La police Segoe UI n'est pas distribuée : elle est lue dans Windows.

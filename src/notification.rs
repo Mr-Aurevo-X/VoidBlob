@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Icône dans la zone de notification : afficher / cacher, taille, quitter. Win32 pur.
 
 use std::ptr::null_mut;

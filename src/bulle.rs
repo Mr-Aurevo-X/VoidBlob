@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Ce que dit le blob quand on clique dessus : une phrase, avec le vrai chiffre.
 
 use crate::humeur::Humeur;

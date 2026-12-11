@@ -7,6 +7,8 @@ Propriétaire : Aurélien (GitHub `Mr-Aurevo-X`), francophone, Belgique, fuseau 
 - Lecture seule sur le système : le blob observe, il ne ferme ni ne modifie rien.
 - Couleurs Void Glow : cyan `#6a9bb8`, rouge `#e03545`, fond transparent. Rendu natif Rust (Win32 + tiny-skia), pas de webview : c'est ce qui tient le budget mémoire. Un pixel entièrement transparent laisse passer les clics.
 - Pas d'image en v0.1 : tout est dessiné en code.
-- Interface, docs et commits en français.
+- Interface de l'app en français. Le `README.md` est unique et en anglais seulement ; `docs/SPEC.md` reste en français (doc interne). Messages de commit en anglais.
+- Licence : PolyForm Noncommercial 1.0.0. `LICENSE` contient le texte seul ; `NOTICE` (Required Notice, copyright, composants tiers) ; `LICENSE.fr.md` est une traduction informative. Chaque fichier `src/*.rs` commence par l'en-tête de copyright et `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`.
+- Distribution : zip portable via `scripts/Build-Portable.ps1` (exe + LICENSE, NOTICE, TRADEMARK.md), sans installateur. Jamais de build ni de donnée utilisateur dans git.
 - Ne pas créer de dépôt distant, pousser, poser de tag ni publier de release sans demande explicite.
 - Vérifier avant de livrer : `cargo test` puis `cargo clippy --all-targets` à la racine. Mesurer la RAM et le CPU réels de l'app et les noter dans le README.

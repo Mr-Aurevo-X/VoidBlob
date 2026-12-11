@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Calcul pur de tout ce qu'il faut dessiner, dans un repère 100 × 100 (le côté de la fenêtre du blob).
 
 use std::f32::consts::PI;

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Couleurs Void Glow, en composantes de 0 à 1.
 
 #[derive(Clone, Copy, Debug, PartialEq)]

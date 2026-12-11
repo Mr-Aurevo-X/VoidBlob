@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Fichiers locaux de VoidBlob, dans le dossier de configuration de l'app
 //! (%APPDATA%\be.voidblob.desktop) : les seuils et l'état de la fenêtre.
 

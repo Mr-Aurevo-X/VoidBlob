@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! La fenêtre du blob : une fenêtre Win32 « superposée » (layered) dont chaque pixel porte sa propre
 //! transparence. Les pixels entièrement transparents laissent passer les clics vers ce qui est dessous.
 //!

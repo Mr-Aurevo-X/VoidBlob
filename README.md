@@ -1,68 +1,88 @@
 # VoidBlob
 
-Un Tamagotchi pour PC : une petite boule lumineuse Void Glow qui vit dans un coin de l'écran et réagit à l'état réel de l'ordinateur. Elle gonfle quand la RAM est pleine, rougit quand ça chauffe, s'ennuie quand tu pars, et dort pendant les jeux. 100 % local.
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
 
-Cahier des charges : `docs/SPEC.md`. Nom provisoire, à changer librement.
+A desktop Tamagotchi for Windows: a small glowing "Void Glow" blob that lives in a corner of the screen and reacts to the real state of the computer. It swells when RAM is full, turns red when the CPU is busy, gets bored when you are away, and sleeps while you play. 100 % local.
 
-## État : v0.1, rendu natif
+Design spec (internal, in French): `docs/SPEC.md`. The name is provisional.
 
-- Un seul exécutable Rust d'environ 0,8 Mo, sans webview. La fenêtre est une fenêtre Windows « superposée » : chaque pixel a sa propre transparence, et les zones vides laissent passer les clics vers ce qui est dessous.
-- La fenêtre est toujours au-dessus, en bas à droite. On la déplace en la glissant ; la position et la taille sont retenues. Un second lancement s'arrête tout seul.
-- Blob dessiné en code avec tiny-skia (allure « Void Glow ») :
-  - un cœur lumineux, un liseré clair, un reflet et un halo ;
-  - un corps organique qui respire, des yeux qui clignent, une bouche, des sourcils, des joues, des « z z z ».
-  - Sa couleur est interpolée entre le cyan `#6a9bb8` et le rouge `#e03545`.
-- 7 humeurs : content, gonflé (RAM), essoufflé (CPU), affamé (disque), ennuyé (inactif), endormi (inactif longtemps ou la nuit), veille de jeu (plein écran). Les transitions sont douces (~550 ms).
-- Les mesures sont prises toutes les 5 s dans un thread à part. L'humeur est calculée par une fonction pure avec lissage : une alerte doit durer pour s'allumer, et retomber sous le seuil moins une marge pour s'éteindre. La fenêtre n'est prévenue que quand l'humeur change.
-- **Clic** : le blob sursaute et une bulle affiche une phrase avec le vrai chiffre. Elle se ferme après 6 s ou au clic suivant. Le texte utilise la police Segoe UI de Windows, chargée seulement pendant que la bulle est ouverte.
-- **Veille de jeu** : quand une application est en plein écran, ou qu'un jeu de la liste `jeux` est au premier plan (même en « fenêtré sans bordure »), la fenêtre se cache et l'animation s'arrête. Seuls le plein écran et l'heure sont encore mesurés. Le blob revient 10 s après la sortie.
-- **Icône de notification**, dessinée elle aussi en code : un clic gauche affiche ou cache le blob. Le clic droit ouvre un menu (afficher ou cacher, taille petit / moyen / grand, quitter).
+## Status: v0.1, native rendering
 
-## Fichiers de l'utilisateur
+- A single Rust executable of about 0.9 MB, with no webview and no runtime to install. The window is a Windows "layered" window: every pixel has its own transparency, and empty areas let clicks through to whatever is underneath.
+- The window stays on top, in the bottom-right corner. Drag it to move it; its position and size are remembered. A second instance exits on its own.
+- The blob is drawn in code with tiny-skia ("Void Glow" look):
+  - a glowing core, a light rim, a highlight and a halo;
+  - an organic breathing body, blinking eyes, a mouth, eyebrows, cheeks and "z z z".
+  - Its colour is interpolated between cyan `#6a9bb8` and red `#e03545`.
+- 7 moods: happy, bloated (RAM), out of breath (CPU), hungry (disk), bored (idle), asleep (idle for a long time, or at night), game standby (full screen). Transitions are smooth (~550 ms).
+- Measurements are taken every 5 s on a separate thread. The mood is computed by a pure function with smoothing: an alert must last before it turns on, and must drop below the threshold minus a margin before it turns off. The window is only notified when the mood changes.
+- **Click**: the blob jumps and a speech bubble shows a sentence with the real figure. It closes after 6 s or on the next click. The text uses Windows' Segoe UI font, loaded only while the bubble is open.
+- **Game standby**: when an application is full screen, or when a game from the `jeux` list is in the foreground (even in borderless windowed mode), the window hides and the animation stops. Only full screen and the time of day are still measured. The blob comes back 10 s after you leave the game.
+- **Notification-area icon**, also drawn in code: a left click shows or hides the blob. A right click opens a menu (show or hide, size small / medium / large, quit).
 
-Dans `%APPDATA%\be.voidblob.desktop\` :
+## Privacy
 
-- `seuils.json` : les seuils des humeurs, créé au premier lancement (modèle : `seuils.json` à la racine). Un champ absent prend sa valeur par défaut ; un fichier illisible est ignoré. Les changements sont pris en compte au prochain lancement.
-  - `jeux` : les noms de fichiers `.exe` qui déclenchent la veille de jeu quand leur fenêtre est au premier plan. Majuscules et `.exe` sont facultatifs. Une douzaine de jeux courants y sont déjà (Valorant, Fortnite, League of Legends, CS2…) ; ajoute les tiens, ou mets `[]` pour ne garder que le plein écran. Le nom du processus au premier plan est lu toutes les 5 s, comparé à la liste puis oublié : jamais le titre de la fenêtre.
-- `fenetre.json` : position et taille du blob.
+- No network request, ever.
+- No keystroke, no window title and no window content is read.
+- Read-only: VoidBlob observes the system; it never closes or changes anything.
 
-## Commandes
+## User files
 
-| Commande | Rôle |
+In `%APPDATA%\be.voidblob.desktop\`:
+
+- `seuils.json`: the mood thresholds, created on first launch (template: `seuils.json` at the repository root). A missing field takes its default value; an unreadable file is ignored. Changes apply at the next launch.
+  - `jeux`: the `.exe` file names that trigger game standby when their window is in the foreground. Case and the `.exe` suffix are optional. About a dozen common games are already listed (Valorant, Fortnite, League of Legends, CS2…); add your own, or set `[]` to rely on full screen only. The name of the foreground process is read every 5 s, compared with the list, then forgotten: never the window title.
+- `fenetre.json`: the blob's position and size.
+
+## Download and run
+
+VoidBlob is distributed as a portable zip: `VoidBlob-<version>-portable.zip` contains `VoidBlob.exe`, `LICENSE`, `NOTICE` and `TRADEMARK.md`. Unzip it anywhere and run `VoidBlob.exe`. There is no installer: to remove VoidBlob, quit it from its notification-area icon, delete the folder, and optionally delete `%APPDATA%\be.voidblob.desktop\`.
+
+The executable links the Visual C++ runtime statically (see `.cargo/config.toml`), so it runs on a fresh Windows without any redistributable.
+
+## Commands
+
+| Command | Purpose |
 | --- | --- |
-| `cargo run --release` | lance VoidBlob |
-| `cargo build --release` | construit `target/release/voidblob.exe` |
-| `cargo test` | tests (humeurs, géométrie, couleurs, phrases, rendu) |
-| `cargo clippy --all-targets` | vérification du code |
-| `cargo test -- --ignored --nocapture` | lit en plus les vrais capteurs, et écrit `target/apercu.bmp` (les 7 humeurs et la bulle) et `target/variantes.bmp` (allures comparées) |
+| `cargo run --release` | run VoidBlob |
+| `cargo build --release` | build `target/release/voidblob.exe` |
+| `.\scripts\Build-Portable.ps1` | build `dist/VoidBlob-<version>-portable.zip` (exe + licence files) |
+| `cargo test` | tests (moods, geometry, colours, sentences, rendering) |
+| `cargo clippy --all-targets` | lint |
+| `cargo test -- --ignored --nocapture` | also reads the real sensors, and writes `target/apercu.bmp` (the 7 moods and the bubble) and `target/variantes.bmp` (compared looks) |
 
-## Consommation mesurée
+## Measured footprint
 
-Mesures du 10 décembre 2026 sur l'exécutable release :
-- machine : Windows 11, 16 cœurs logiques, écran 3440 × 1440 ;
-- blob en taille moyenne ;
-- une minute de mesure après 15 s de chauffe (40 s en veille de jeu).
+Measured on 10 December 2026 with the release executable:
+- machine: Windows 11, 16 logical cores, 3440 × 1440 screen;
+- blob at medium size;
+- one minute of measurement after a 15 s warm-up (40 s in game standby).
 
-Ce que mesurent les colonnes :
-- **CPU** : temps processeur en pourcentage de la machine entière, comme dans le Gestionnaire des tâches.
-- **RAM privée** : la colonne Mémoire du Gestionnaire des tâches.
-- **Working set** : RAM privée plus les bibliothèques Windows partagées.
+What the columns mean:
+- **CPU**: processor time as a percentage of the whole machine, as in Task Manager.
+- **Private RAM**: Task Manager's Memory column.
+- **Working set**: private RAM plus shared Windows libraries.
 
-| État | Images/s | CPU | RAM privée | Working set |
+| State | Frames/s | CPU | Private RAM | Working set |
 | --- | --- | --- | --- | --- |
-| Endormi | 12 | 0,20 % | 8,5 Mo | 21,6 Mo |
-| Content | 20 | 0,27 % | 8,5 Mo | 21,6 Mo |
-| Essoufflé (le plus animé) | 30 | 0,29 % | 8,5 Mo | 21,6 Mo |
-| Veille de jeu (fenêtre cachée) | 0 | 0,00 % | 8,5 Mo | 21,6 Mo |
+| Asleep | 12 | 0.20 % | 8.5 MB | 21.6 MB |
+| Happy | 20 | 0.27 % | 8.5 MB | 21.6 MB |
+| Out of breath (most animated) | 30 | 0.29 % | 8.5 MB | 21.6 MB |
+| Game standby (window hidden) | 0 | 0.00 % | 8.5 MB | 21.6 MB |
 
-**Dans le budget** : la spec demande moins de 1 % de CPU et au plus 60 Mo de RAM.
+**Within budget**: the spec requires less than 1 % CPU and at most 60 MB of RAM.
 
-Après l'ajout de la liste de jeux (lecture du processus au premier plan toutes les 5 s), l'état content mesure 0,24 % de CPU et 9,2 Mo de RAM privée : même ordre de grandeur.
+After adding the game list (reading the foreground process every 5 s), the happy state measures 0.24 % CPU and 9.2 MB of private RAM: the same order of magnitude. The statically linked portable build measured 9.8 MB of private RAM at start-up.
 
-À titre de comparaison, la première version (Tauri + React + WebView2) demandait 96 Mo de RAM privée répartis sur 7 processus, pour 0,3 à 0,5 % de CPU.
+For comparison, the first version (Tauri + React + WebView2) used 96 MB of private RAM across 7 processes, for 0.3 to 0.5 % CPU.
 
-## Limites connues
+## Known limitations
 
-- Un jeu en « fenêtré sans bordure » qui n'est pas dans la liste `jeux` n'est pas détecté : il faut l'y ajouter.
-- L'exécutable n'a pas encore d'icône de fichier ni d'installateur : il se lance tel quel.
-- Le menu de l'icône (taille, quitter) a été vérifié par les tests et la compilation, mais pas cliqué à la main. Le clic gauche sur l'icône, lui, a été vérifié en vrai.
+- A game in borderless windowed mode that is not in the `jeux` list is not detected: add it to the list.
+- The executable has no file icon yet.
+- The interface text (bubble, menu) is in French.
+- The notification-area menu (size, quit) is covered by tests and compilation but has not yet been clicked by hand. The left click on the icon has been checked for real.
+
+## License
+
+VoidBlob is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for personal, educational and other noncommercial use; commercial use requires a separate written agreement. See [LICENSE](LICENSE), [NOTICE](NOTICE) (required notice and third-party components) and [TRADEMARK.md](TRADEMARK.md). An informative French translation is in [LICENSE.fr.md](LICENSE.fr.md); only the English text is binding.

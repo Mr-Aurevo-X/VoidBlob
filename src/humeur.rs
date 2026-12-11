@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 //! Calcul de l'humeur : fonction pure, sans aucune lecture du système.
 //!
 //! Chaque alerte (CPU, RAM, disque, plein écran) passe par un [`Declencheur`] :
