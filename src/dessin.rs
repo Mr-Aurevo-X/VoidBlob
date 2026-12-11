@@ -67,13 +67,18 @@ impl Style {
     };
 }
 
-pub fn dessiner_blob_style(cadre: &mut Pixmap, calque: &mut Pixmap, s: &Scene, x0: f32, y0: f32, cote: f32, st: &Style) {
+pub fn dessiner_blob_style(
+    cadre: &mut Pixmap,
+    calque: &mut Pixmap,
+    s: &Scene,
+    x0: f32,
+    y0: f32,
+    cote: f32,
+    st: &Style,
+) {
     let k = cote / 100.0;
     let base = Transform::from_row(k, 0.0, 0.0, k, x0 + s.decalage.x * k, y0 + s.decalage.y * k);
-    let tr = base
-        .pre_translate(CX, CY)
-        .pre_scale(st.taille, st.taille)
-        .pre_translate(-CX, -CY);
+    let tr = base.pre_translate(CX, CY).pre_scale(st.taille, st.taille).pre_translate(-CX, -CY);
 
     // Halo : un dégradé radial qui s'éteint vers le bord.
     if s.halo_opacite > 0.005 {
@@ -118,7 +123,12 @@ pub fn dessiner_blob_style(cadre: &mut Pixmap, calque: &mut Pixmap, s: &Scene, x
         pb.line_to(z.x - w / 2.0, z.y);
         pb.line_to(z.x + w / 2.0, z.y);
         if let Some(chemin) = pb.finish() {
-            let trait_z = Stroke { width: z.taille * 0.13, line_cap: LineCap::Square, line_join: LineJoin::Miter, ..Stroke::default() };
+            let trait_z = Stroke {
+                width: z.taille * 0.13,
+                line_cap: LineCap::Square,
+                line_join: LineJoin::Miter,
+                ..Stroke::default()
+            };
             // Les « z » ne grossissent pas avec le blob : ils doivent rester dans la fenêtre.
             cadre.stroke_path(&chemin, &pinceau(s.couleur_claire, z.opacite), &trait_z, base, None);
         }
@@ -151,7 +161,9 @@ fn dessiner_corps(px: &mut Pixmap, s: &Scene, tr: Transform, st: &Style) {
 
     let nuit = pinceau(NUIT, 1.0);
     for o in &s.yeux {
-        if let Some(c) = Rect::from_ltrb(o.cx - o.rx, o.cy - o.ry, o.cx + o.rx, o.cy + o.ry).and_then(PathBuilder::from_oval) {
+        if let Some(c) =
+            Rect::from_ltrb(o.cx - o.rx, o.cy - o.ry, o.cx + o.rx, o.cy + o.ry).and_then(PathBuilder::from_oval)
+        {
             px.fill_path(&c, &nuit, FillRule::Winding, tr, None);
         }
     }
@@ -211,7 +223,14 @@ fn remplir_corps_eclaire(px: &mut Pixmap, s: &Scene, corps: &Path, tr: Transform
             let (dx, dy) = (q.x - f.cx, q.y - f.cy);
             let h = dx.hypot(dy);
             // Au centre exact la direction est indéfinie, mais le rayon n'y sert pas (normale vers nous).
-            let r = if h > f32::EPSILON { { let inv = 1.0 / h; rayon.rayon(dx * inv, dy * inv) } } else { f.r };
+            let r = if h > f32::EPSILON {
+                {
+                    let inv = 1.0 / h;
+                    rayon.rayon(dx * inv, dy * inv)
+                }
+            } else {
+                f.r
+            };
             let c = eclairer(normale_dome_h(dx, dy, h, r), s.couleur, s.couleur_claire, &st.matiere);
             let i = y as usize * largeur + x as usize;
             pixels[i] = composer(pixels[i], c, couverture as f32 / 255.0);
@@ -418,8 +437,8 @@ pub fn dessiner_icone(n: u32) -> Option<Pixmap> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::eclairage::normale_dome;
     use crate::apparence::apparence;
+    use crate::eclairage::normale_dome;
     use crate::humeur::Humeur;
     use crate::scene::calculer_scene;
 
@@ -471,7 +490,8 @@ mod tests {
     #[test]
     fn la_bulle_se_dessine_avec_du_texte() {
         let Some(police) = charger_police() else { return };
-        let plan = PlanBulle { largeur: 250, hauteur: 244, blob_x: 45.0, blob_y: 84.0, cote: 160.0, en_bas: false, k: 1.0 };
+        let plan =
+            PlanBulle { largeur: 250, hauteur: 244, blob_x: 45.0, blob_y: 84.0, cote: 160.0, en_bas: false, k: 1.0 };
         let px = dessiner_bulle(&police, "Tout roule ! CPU à 12\u{a0}%, RAM à 40\u{a0}%.", &plan).unwrap();
         // Du texte clair a bien été posé sur le fond sombre.
         let clairs = px.pixels().iter().filter(|p| p.alpha() > 200 && p.red() > 150).count();
@@ -636,8 +656,24 @@ mod tests {
     #[ignore]
     fn variantes() {
         let styles = [
-            ("A", Style { taille: 1.0, halo: 1.0, halo_rayon: 1.0, matiere: Matiere { speculaire: 0.0, bord: 0.0, noyau: 0.0 } }),
-            ("B", Style { taille: 1.15, halo: 1.3, halo_rayon: 1.0, matiere: Matiere { speculaire: 0.5, bord: 0.5, noyau: 0.5 } }),
+            (
+                "A",
+                Style {
+                    taille: 1.0,
+                    halo: 1.0,
+                    halo_rayon: 1.0,
+                    matiere: Matiere { speculaire: 0.0, bord: 0.0, noyau: 0.0 },
+                },
+            ),
+            (
+                "B",
+                Style {
+                    taille: 1.15,
+                    halo: 1.3,
+                    halo_rayon: 1.0,
+                    matiere: Matiere { speculaire: 0.5, bord: 0.5, noyau: 0.5 },
+                },
+            ),
             ("C", Style::VOID_GLOW),
         ];
         let humeurs = [Humeur::Content, Humeur::Essouffle, Humeur::Gonfle];
@@ -652,7 +688,15 @@ mod tests {
                     px.fill(*fond);
                     let mut blob = Pixmap::new(c, c).unwrap();
                     let mut calque = Pixmap::new(c, c).unwrap();
-                    dessiner_blob_style(&mut blob, &mut calque, &calculer_scene(&apparence(*h), 10.1, 0.0, 0.0), 0.0, 0.0, c as f32, st);
+                    dessiner_blob_style(
+                        &mut blob,
+                        &mut calque,
+                        &calculer_scene(&apparence(*h), 10.1, 0.0, 0.0),
+                        0.0,
+                        0.0,
+                        c as f32,
+                        st,
+                    );
                     px.draw_pixmap(0, 0, blob.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
                     planche.draw_pixmap(x, y, px.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
                 }

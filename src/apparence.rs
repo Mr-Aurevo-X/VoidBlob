@@ -49,17 +49,47 @@ const NB: usize = 18;
 impl Apparence {
     fn champs(&self) -> [f32; NB] {
         [
-            self.stress, self.echelle, self.resp_vitesse, self.resp_amplitude, self.ondulation, self.eclat,
-            self.opacite, self.yeux, self.tristesse, self.regard, self.sourire, self.bouche, self.joues,
-            self.tremblement, self.halete, self.baille, self.zzz, self.cligne,
+            self.stress,
+            self.echelle,
+            self.resp_vitesse,
+            self.resp_amplitude,
+            self.ondulation,
+            self.eclat,
+            self.opacite,
+            self.yeux,
+            self.tristesse,
+            self.regard,
+            self.sourire,
+            self.bouche,
+            self.joues,
+            self.tremblement,
+            self.halete,
+            self.baille,
+            self.zzz,
+            self.cligne,
         ]
     }
 
     fn depuis(c: [f32; NB]) -> Self {
         Self {
-            stress: c[0], echelle: c[1], resp_vitesse: c[2], resp_amplitude: c[3], ondulation: c[4], eclat: c[5],
-            opacite: c[6], yeux: c[7], tristesse: c[8], regard: c[9], sourire: c[10], bouche: c[11], joues: c[12],
-            tremblement: c[13], halete: c[14], baille: c[15], zzz: c[16], cligne: c[17],
+            stress: c[0],
+            echelle: c[1],
+            resp_vitesse: c[2],
+            resp_amplitude: c[3],
+            ondulation: c[4],
+            eclat: c[5],
+            opacite: c[6],
+            yeux: c[7],
+            tristesse: c[8],
+            regard: c[9],
+            sourire: c[10],
+            bouche: c[11],
+            joues: c[12],
+            tremblement: c[13],
+            halete: c[14],
+            baille: c[15],
+            zzz: c[16],
+            cligne: c[17],
         }
     }
 }
@@ -90,28 +120,65 @@ pub fn apparence(h: Humeur) -> Apparence {
     match h {
         Humeur::Content => BASE,
         Humeur::Gonfle => Apparence {
-            stress: 0.3, echelle: 1.2, resp_vitesse: 0.3, ondulation: 0.015, sourire: -0.1, joues: 1.0, eclat: 0.7,
+            stress: 0.3,
+            echelle: 1.2,
+            resp_vitesse: 0.3,
+            ondulation: 0.015,
+            sourire: -0.1,
+            joues: 1.0,
+            eclat: 0.7,
             ..BASE
         },
         Humeur::Essouffle => Apparence {
-            stress: 1.0, resp_vitesse: 1.1, resp_amplitude: 0.05, ondulation: 0.07, eclat: 0.85, sourire: -0.2,
-            bouche: 0.35, halete: 1.0, tremblement: 1.0, tristesse: 0.4,
+            stress: 1.0,
+            resp_vitesse: 1.1,
+            resp_amplitude: 0.05,
+            ondulation: 0.07,
+            eclat: 0.85,
+            sourire: -0.2,
+            bouche: 0.35,
+            halete: 1.0,
+            tremblement: 1.0,
+            tristesse: 0.4,
             ..BASE
         },
         Humeur::Affame => Apparence {
-            stress: 0.2, echelle: 0.84, resp_vitesse: 0.18, eclat: 0.45, yeux: 0.85, tristesse: 1.0, sourire: -0.5,
+            stress: 0.2,
+            echelle: 0.84,
+            resp_vitesse: 0.18,
+            eclat: 0.45,
+            yeux: 0.85,
+            tristesse: 1.0,
+            sourire: -0.5,
             bouche: 0.55,
             ..BASE
         },
-        Humeur::Ennuye => Apparence { resp_vitesse: 0.15, eclat: 0.45, yeux: 0.55, regard: 0.8, sourire: 0.0, baille: 1.0, ..BASE },
+        Humeur::Ennuye => {
+            Apparence { resp_vitesse: 0.15, eclat: 0.45, yeux: 0.55, regard: 0.8, sourire: 0.0, baille: 1.0, ..BASE }
+        }
         Humeur::Endormi => Apparence {
-            resp_vitesse: 0.12, resp_amplitude: 0.045, ondulation: 0.025, eclat: 0.22, opacite: 0.75, yeux: 0.0,
-            sourire: 0.1, bouche: 0.12, zzz: 1.0, cligne: 0.0,
+            resp_vitesse: 0.12,
+            resp_amplitude: 0.045,
+            ondulation: 0.025,
+            eclat: 0.22,
+            opacite: 0.75,
+            yeux: 0.0,
+            sourire: 0.1,
+            bouche: 0.12,
+            zzz: 1.0,
+            cligne: 0.0,
             ..BASE
         },
         Humeur::VeilleJeu => Apparence {
-            resp_amplitude: 0.0, ondulation: 0.02, eclat: 0.08, opacite: 0.3, yeux: 0.0, sourire: 0.1, bouche: 0.0,
-            zzz: 0.0, cligne: 0.0,
+            resp_amplitude: 0.0,
+            ondulation: 0.02,
+            eclat: 0.08,
+            opacite: 0.3,
+            yeux: 0.0,
+            sourire: 0.1,
+            bouche: 0.0,
+            zzz: 0.0,
+            cligne: 0.0,
             ..BASE
         },
     }

@@ -110,10 +110,8 @@ mod tests {
 
     #[test]
     fn une_mesure_absente_garde_le_dernier_chiffre() {
-        let i = Instantane::default().avec(
-            Humeur::Content,
-            &Mesure { cpu_pct: Some(12.0), ram_pct: Some(40.0), ..Mesure::default() },
-        );
+        let i = Instantane::default()
+            .avec(Humeur::Content, &Mesure { cpu_pct: Some(12.0), ram_pct: Some(40.0), ..Mesure::default() });
         let j = i.avec(Humeur::VeilleJeu, &Mesure { plein_ecran: true, ..Mesure::default() });
         assert_eq!(j.cpu, Some(12.0));
         assert_eq!(j.ram, Some(40.0));

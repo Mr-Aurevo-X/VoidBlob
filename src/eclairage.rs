@@ -86,11 +86,7 @@ pub fn eclairer(n: [f32; 3], couleur: Rvb, claire: Rvb, m: &Matiere) -> Rvb {
     let nh = produit(n, DEMI_VECTEUR);
     let spec = if nh > SEUIL_REFLET { m.speculaire * puissance_46(nh) } else { 0.0 };
     let canal = |c: f32, cl: f32| (c * diffus + (1.0 - c) * noyau + cl * bord + spec).clamp(0.0, 1.0);
-    Rvb(
-        canal(couleur.0, claire.0),
-        canal(couleur.1, claire.1),
-        canal(couleur.2, claire.2),
-    )
+    Rvb(canal(couleur.0, claire.0), canal(couleur.1, claire.1), canal(couleur.2, claire.2))
 }
 
 #[cfg(test)]
@@ -99,7 +95,9 @@ mod tests {
     use crate::couleur::{Rvb, BLANC, CYAN, ROUGE};
 
     const M: Matiere = Matiere { speculaire: 0.85, bord: 0.85, noyau: 0.9 };
-    fn lum(c: Rvb) -> f32 { c.0 + c.1 + c.2 }
+    fn lum(c: Rvb) -> f32 {
+        c.0 + c.1 + c.2
+    }
 
     #[test]
     fn les_constantes_de_lumiere_sont_les_vecteurs_normalises() {

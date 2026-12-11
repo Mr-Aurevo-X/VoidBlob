@@ -287,7 +287,8 @@ mod tests {
 
     #[test]
     fn le_disque_plein_donne_faim_tout_de_suite() {
-        let (_, h) = evaluer(Lissage::default(), &Mesure { disque_pct: Some(93.0), ..calme() }, PAS, &Seuils::default());
+        let (_, h) =
+            evaluer(Lissage::default(), &Mesure { disque_pct: Some(93.0), ..calme() }, PAS, &Seuils::default());
         assert_eq!(h, Humeur::Affame);
     }
 

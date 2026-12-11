@@ -75,10 +75,7 @@ pub fn chemin_etat(dossier: &Path) -> PathBuf {
 }
 
 pub fn charger_etat(dossier: &Path) -> EtatFenetre {
-    fs::read_to_string(chemin_etat(dossier))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
+    fs::read_to_string(chemin_etat(dossier)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
 }
 
 pub fn enregistrer_etat(dossier: &Path, etat: &EtatFenetre) {

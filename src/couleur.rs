@@ -8,11 +8,7 @@ pub struct Rvb(pub f32, pub f32, pub f32);
 
 /// Couleur à partir d'un code 0xRRVVBB.
 pub const fn hex(c: u32) -> Rvb {
-    Rvb(
-        ((c >> 16) & 255) as f32 / 255.0,
-        ((c >> 8) & 255) as f32 / 255.0,
-        (c & 255) as f32 / 255.0,
-    )
+    Rvb(((c >> 16) & 255) as f32 / 255.0, ((c >> 8) & 255) as f32 / 255.0, (c & 255) as f32 / 255.0)
 }
 
 pub const CYAN: Rvb = hex(0x6a9bb8);

@@ -15,12 +15,11 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, GetWindowTextLengthW, GetWindowTextW,
-    IsIconic, LoadCursorW, MessageBoxW, PostMessageW, RegisterClassExW, SendMessageW,
-    SetForegroundWindow, SetWindowTextW, ShowWindow, CW_USEDEFAULT, IDC_ARROW, IDYES, MB_ICONQUESTION,
-    MB_YESNO, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_SETFONT, WNDCLASSEXW, 
-    WS_CAPTION, WS_CHILD, WS_EX_CLIENTEDGE, WS_MINIMIZEBOX, WS_OVERLAPPED, WS_SYSMENU, WS_TABSTOP, WS_VISIBLE,
-    WS_VSCROLL,
+    AdjustWindowRectEx, CreateWindowExW, DefWindowProcW, DestroyWindow, GetWindowTextLengthW, GetWindowTextW, IsIconic,
+    LoadCursorW, MessageBoxW, PostMessageW, RegisterClassExW, SendMessageW, SetForegroundWindow, SetWindowTextW,
+    ShowWindow, CW_USEDEFAULT, IDC_ARROW, IDYES, MB_ICONQUESTION, MB_YESNO, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_COMMAND,
+    WM_DESTROY, WM_SETFONT, WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_EX_CLIENTEDGE, WS_MINIMIZEBOX, WS_OVERLAPPED,
+    WS_SYSMENU, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
 };
 
 use crate::notification::texte;
@@ -162,7 +161,8 @@ pub fn ouvrir(blob: HWND, dossier: PathBuf) {
         };
 
         ctrl("STATIC", "Catégorie :", 0, 0, 0, 12.0, 15.0, 70.0, 20.0);
-        let combo = ctrl("COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, 0, ID_COMBO, 84.0, 11.0, 300.0, 400.0);
+        let combo =
+            ctrl("COMBOBOX", "", CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP, 0, ID_COMBO, 84.0, 11.0, 300.0, 400.0);
         let quand = ctrl("STATIC", "", SS_NOPREFIX, 0, 0, 12.0, 42.0, 556.0, 20.0);
         let liste = ctrl(
             "LISTBOX",
@@ -176,7 +176,8 @@ pub fn ouvrir(blob: HWND, dossier: PathBuf) {
             220.0,
         );
         ctrl("STATIC", "Phrase :", 0, 0, 0, 12.0, 298.0, 200.0, 18.0);
-        let saisie = ctrl("EDIT", "", ES_AUTOHSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, ID_SAISIE, 12.0, 316.0, 556.0, 24.0);
+        let saisie =
+            ctrl("EDIT", "", ES_AUTOHSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, ID_SAISIE, 12.0, 316.0, 556.0, 24.0);
         SendMessageW(saisie, EM_LIMITTEXT, LONGUEUR_MAX, 0);
         let boutons = [
             (ID_AJOUTER, "Ajouter"),
@@ -278,7 +279,11 @@ impl Editeur {
 
     fn enregistrer(&self) {
         let ok = phrases::avec(|p| phrases::enregistrer(&self.dossier, p));
-        self.dire(if ok { "Enregistré. Le blob utilise déjà ces phrases." } else { "Impossible d'enregistrer phrases.json." });
+        self.dire(if ok {
+            "Enregistré. Le blob utilise déjà ces phrases."
+        } else {
+            "Impossible d'enregistrer phrases.json."
+        });
     }
 
     fn saisie_propre(&self) -> Option<String> {

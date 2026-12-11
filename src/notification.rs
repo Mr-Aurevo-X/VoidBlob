@@ -16,8 +16,8 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconIndirect, CreatePopupMenu, DestroyIcon, DestroyMenu, GetCursorPos, GetSystemMetrics,
-    PostMessageW, SetForegroundWindow, TrackPopupMenu, HICON, ICONINFO, MF_CHECKED, MF_POPUP, MF_SEPARATOR,
-    MF_STRING, SM_CXSMICON, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_NULL,
+    PostMessageW, SetForegroundWindow, TrackPopupMenu, HICON, ICONINFO, MF_CHECKED, MF_POPUP, MF_SEPARATOR, MF_STRING,
+    SM_CXSMICON, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_NULL,
 };
 
 use crate::config::Taille;
@@ -70,7 +70,8 @@ pub fn creer_icone() -> HICON {
         }
         let masque_bits = vec![0u8; (n.div_ceil(16) * 2 * n) as usize];
         let masque = CreateBitmap(n as i32, n as i32, 1, 1, masque_bits.as_ptr() as _);
-        let icone = CreateIconIndirect(&ICONINFO { fIcon: 1, xHotspot: 0, yHotspot: 0, hbmMask: masque, hbmColor: couleur });
+        let icone =
+            CreateIconIndirect(&ICONINFO { fIcon: 1, xHotspot: 0, yHotspot: 0, hbmMask: masque, hbmColor: couleur });
         DeleteObject(couleur);
         DeleteObject(masque);
         icone
@@ -139,7 +140,8 @@ pub fn menu(hwnd: HWND, cache: bool, taille: Taille) -> u32 {
         GetCursorPos(&mut p);
         // Sans ça, le menu ne se ferme pas quand on clique ailleurs.
         SetForegroundWindow(hwnd);
-        let choix = TrackPopupMenu(principal, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, p.x, p.y, 0, hwnd, null_mut());
+        let choix =
+            TrackPopupMenu(principal, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, p.x, p.y, 0, hwnd, null_mut());
         PostMessageW(hwnd, WM_NULL, 0, 0);
         DestroyMenu(principal); // détruit aussi le sous-menu
         choix as u32

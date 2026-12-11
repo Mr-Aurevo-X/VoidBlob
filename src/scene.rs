@@ -185,10 +185,8 @@ pub fn calculer_scene(a: &Apparence, t: f32, clignement: f32, sursaut: f32) -> S
     let r = RAYON * a.echelle * souffle * (1.0 + 0.06 * bond);
 
     let tremble = a.tremblement * 0.7;
-    let decalage = p(
-        tremble * ((t * 47.0).sin() + 0.5 * (t * 83.0).sin()),
-        tremble * 0.5 * (t * 61.0).sin() - 6.0 * bond,
-    );
+    let decalage =
+        p(tremble * ((t * 47.0).sin() + 0.5 * (t * 83.0).sin()), tremble * 0.5 * (t * 61.0).sin() - 6.0 * bond);
 
     let baille = a.baille * bailler(t);
     let halete = a.halete * 0.35 * (0.5 + 0.5 * (2.0 * PI * 2.2 * t).sin());
@@ -200,10 +198,7 @@ pub fn calculer_scene(a: &Apparence, t: f32, clignement: f32, sursaut: f32) -> S
     let ex = r * 0.32;
     let ey = CY - r * 0.12;
     let (rx, ry) = (r * 0.085, r * 0.13 * ouverture_yeux);
-    let yeux = [
-        Oeil { cx: CX - ex + regard, cy: ey, rx, ry },
-        Oeil { cx: CX + ex + regard, cy: ey, rx, ry },
-    ];
+    let yeux = [Oeil { cx: CX - ex + regard, cy: ey, rx, ry }, Oeil { cx: CX + ex + regard, cy: ey, rx, ry }];
 
     // Sourcils tristes : l'extrémité intérieure remonte.
     let sy = ey - r * 0.26;
@@ -220,11 +215,21 @@ pub fn calculer_scene(a: &Apparence, t: f32, clignement: f32, sursaut: f32) -> S
     let mw = r * 0.17 * (1.0 - 0.35 * ouverture_bouche);
     let courbe = a.sourire * r * 0.12;
     let h = ouverture_bouche * r * 0.2;
-    let bouche = Bouche { gauche: p(mx - mw, my), droite: p(mx + mw, my), haut: p(mx, my + courbe - h), bas: p(mx, my + courbe + h) };
+    let bouche = Bouche {
+        gauche: p(mx - mw, my),
+        droite: p(mx + mw, my),
+        haut: p(mx, my + courbe - h),
+        bas: p(mx, my + courbe + h),
+    };
 
     let zzz = std::array::from_fn(|k| {
         let q = (t * 0.22 + k as f32 / 3.0).rem_euclid(1.0);
-        Z { x: CX + r * 0.75 + q * 10.0, y: CY - r * 0.9 - q * 16.0, taille: 5.0 + q * 4.0, opacite: a.zzz * (PI * q).sin() }
+        Z {
+            x: CX + r * 0.75 + q * 10.0,
+            y: CY - r * 0.9 - q * 16.0,
+            taille: 5.0 + q * 4.0,
+            opacite: a.zzz * (PI * q).sin(),
+        }
     });
 
     let pts = contour(CX, CY, r, t, a.ondulation);

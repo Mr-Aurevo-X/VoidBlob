@@ -20,22 +20,46 @@ pub struct Categorie {
 }
 
 pub const CATEGORIES: &[Categorie] = &[
-    Categorie { cle: "content", nom: "Tout va bien", quand: "Le PC va bien, à toute heure (mélangé avec la catégorie du moment)." },
+    Categorie {
+        cle: "content",
+        nom: "Tout va bien",
+        quand: "Le PC va bien, à toute heure (mélangé avec la catégorie du moment).",
+    },
     Categorie { cle: "matin", nom: "Matin (5 h – 10 h)", quand: "Le PC va bien, le matin en semaine." },
-    Categorie { cle: "weekend_matin", nom: "Matin du week-end", quand: "Le PC va bien, le samedi ou le dimanche matin." },
+    Categorie {
+        cle: "weekend_matin",
+        nom: "Matin du week-end",
+        quand: "Le PC va bien, le samedi ou le dimanche matin.",
+    },
     Categorie { cle: "midi", nom: "Midi (11 h – 13 h)", quand: "Le PC va bien, autour du repas de midi." },
     Categorie { cle: "apres_midi", nom: "Après-midi (14 h – 17 h)", quand: "Le PC va bien, l'après-midi." },
     Categorie { cle: "vendredi", nom: "Vendredi après-midi", quand: "En plus de l'après-midi, le vendredi." },
     Categorie { cle: "soir", nom: "Soir (18 h – 21 h)", quand: "Le PC va bien, en soirée." },
-    Categorie { cle: "tard", nom: "Tard (22 h et après)", quand: "Le PC va bien, tard le soir, avant la plage de nuit." },
-    Categorie { cle: "nuit", nom: "Nuit, tu dors", quand: "Plage de nuit de seuils.json, sans activité depuis 2 min." },
-    Categorie { cle: "nuit_debout", nom: "Nuit, tu es encore là", quand: "Plage de nuit, et tu as bougé la souris ou tapé il y a moins de 2 min." },
-    Categorie { cle: "sieste", nom: "Sieste", quand: "Le jour, après une longue inactivité : le blob s'est endormi." },
+    Categorie {
+        cle: "tard",
+        nom: "Tard (22 h et après)",
+        quand: "Le PC va bien, tard le soir, avant la plage de nuit.",
+    },
+    Categorie {
+        cle: "nuit", nom: "Nuit, tu dors", quand: "Plage de nuit de seuils.json, sans activité depuis 2 min."
+    },
+    Categorie {
+        cle: "nuit_debout",
+        nom: "Nuit, tu es encore là",
+        quand: "Plage de nuit, et tu as bougé la souris ou tapé il y a moins de 2 min.",
+    },
+    Categorie {
+        cle: "sieste", nom: "Sieste", quand: "Le jour, après une longue inactivité : le blob s'est endormi."
+    },
     Categorie { cle: "ennui", nom: "Ennui", quand: "Personne ne touche au PC depuis un moment." },
     Categorie { cle: "ram", nom: "RAM pleine", quand: "La mémoire vive reste haute." },
     Categorie { cle: "cpu", nom: "CPU chargé", quand: "Le processeur reste très occupé." },
     Categorie { cle: "disque", nom: "Disque plein", quand: "Le disque système est presque plein." },
-    Categorie { cle: "pause", nom: "Longue session", quand: "Plus de 2 h devant l'écran sans pause (une fois sur deux)." },
+    Categorie {
+        cle: "pause",
+        nom: "Longue session",
+        quand: "Plus de 2 h devant l'écran sans pause (une fois sur deux).",
+    },
     Categorie { cle: "pause_nuit", nom: "Longue session, tard", quand: "Pareil, mais tard le soir ou la nuit." },
     Categorie { cle: "jeu", nom: "Pendant un jeu", quand: "Un jeu ou une app plein écran est au premier plan." },
 ];

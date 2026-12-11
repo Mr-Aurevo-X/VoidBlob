@@ -5,8 +5,8 @@
 
 use crate::capteurs::Moment;
 use crate::humeur::Humeur;
-use crate::phrases::Phrases;
 use crate::mesure::Instantane;
+use crate::phrases::Phrases;
 
 /// Espace insécable, pour qu'un nombre ne soit jamais séparé de son unité.
 const INS: char = '\u{a0}';

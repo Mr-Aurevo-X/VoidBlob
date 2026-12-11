@@ -24,12 +24,12 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetCursorPos, GetMessageW, IsDialogMessageW, KillTimer, LoadCursorW,
-    PostMessageW, PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos, ShowWindow,
-    TranslateMessage, UpdateLayeredWindow, HICON, HWND_TOPMOST, IDC_HAND, MSG, SWP_NOACTIVATE, SWP_NOSIZE,
-    SWP_NOMOVE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA, WM_CAPTURECHANGED, WM_CLOSE, WM_CONTEXTMENU, WM_DESTROY,
-    WM_DPICHANGED, WM_ENDSESSION, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetCursorPos, GetMessageW, IsDialogMessageW, KillTimer,
+    LoadCursorW, PostMessageW, PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, SetTimer, SetWindowPos,
+    ShowWindow, TranslateMessage, UpdateLayeredWindow, HICON, HWND_TOPMOST, IDC_HAND, MSG, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNOACTIVATE, ULW_ALPHA, WM_CAPTURECHANGED, WM_CLOSE, WM_CONTEXTMENU,
+    WM_DESTROY, WM_DPICHANGED, WM_ENDSESSION, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WM_TIMER,
+    WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 
 use crate::apparence::{apparence, ecart, ips, rapprocher, Apparence};
@@ -290,10 +290,16 @@ impl App {
         let pos = POINT { x: self.fenetre.x, y: self.fenetre.y };
         let taille = SIZE { cx: w as i32, cy: h as i32 };
         let source = POINT { x: 0, y: 0 };
-        let melange =
-            BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+        let melange = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+        };
         // SAFETY : la surface et la fenêtre sont vivantes ; tous les pointeurs visent des locales.
-        unsafe { UpdateLayeredWindow(self.hwnd, null_mut(), &pos, &taille, surface.dc, &source, 0, &melange, ULW_ALPHA) };
+        unsafe {
+            UpdateLayeredWindow(self.hwnd, null_mut(), &pos, &taille, surface.dc, &source, 0, &melange, ULW_ALPHA)
+        };
 
         // Humeur immobile (veille de jeu) : on s'arrête une fois la transition et le sursaut finis.
         let bulle_finie = self.bulle.as_ref().is_none_or(|b| t - b.debut > FONDU_BULLE);
@@ -657,7 +663,10 @@ pub fn lancer(dossier: PathBuf, partage: Partage, demarrer_mesures: impl FnOnce(
         }
 
         let ppp = GetDpiForWindow(hwnd);
-        let graine = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
+        let graine = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(1);
         let etat = config::charger_etat(&dossier);
         let mut app = App {
             hwnd,

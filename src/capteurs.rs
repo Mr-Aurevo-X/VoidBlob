@@ -65,7 +65,8 @@ impl Capteurs {
 
     /// Plein écran signalé par Windows, ou jeu de la liste au premier plan.
     fn en_jeu(&self) -> bool {
-        plein_ecran() || (!self.jeux.is_empty() && processus_premier_plan().is_some_and(|exe| est_un_jeu(&exe, &self.jeux)))
+        plein_ecran()
+            || (!self.jeux.is_empty() && processus_premier_plan().is_some_and(|exe| est_un_jeu(&exe, &self.jeux)))
     }
 
     fn disque(&mut self) -> Option<f32> {
