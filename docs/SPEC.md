@@ -1,6 +1,6 @@
 # VoidBlob — cahier des charges
 
-Un Tamagotchi pour PC : une petite boule lumineuse Void Glow, avec des yeux, qui vit dans un coin de l'écran et réagit à l'état réel de l'ordinateur. Elle gonfle quand la RAM est pleine, rougit quand ça chauffe, ferme les yeux quand tu es inactif, et dort pendant les jeux. Drôle, léger, 100 % local.
+Un « desktop pet » (compagnon de bureau) pour PC : une petite boule lumineuse Void Glow, avec des yeux, qui vit dans un coin de l'écran et réagit à l'état réel de l'ordinateur. Elle gonfle quand la RAM est pleine, rougit quand ça chauffe, ferme les yeux quand tu es inactif, et dort pendant les jeux. Drôle, léger, 100 % local.
 
 Version « blob » : aucune image, la créature est entièrement dessinée en code. Du pixel art pourra venir plus tard.
 

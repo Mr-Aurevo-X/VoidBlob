@@ -1,7 +1,7 @@
 [package]
 name = "voidblob"
 version = "0.2.0"
-description = "VoidBlob, un Tamagotchi pour PC qui réagit à l'état réel de l'ordinateur"
+description = "VoidBlob, a desktop pet for Windows that reacts to the real state of the computer"
 authors = ["Mr-Aurevo-X"]
 license = "GPL-3.0-or-later"
 repository = "https://github.com/Mr-Aurevo-X/VoidBlob"
