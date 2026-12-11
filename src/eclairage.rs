@@ -7,7 +7,6 @@ use crate::couleur::Rvb;
 
 /// Réglages de matière : intensité du reflet, de la lueur de bord et du noyau.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(not(test), allow(dead_code))]
 pub struct Matiere {
     pub speculaire: f32,
     pub bord: f32,
@@ -36,7 +35,6 @@ fn demi_vecteur() -> [f32; 3] {
 
 /// Normale unitaire d'un dôme de rayon `r` au point (`dx`, `dy`) relatif au centre.
 /// Au-delà du bord, la distance est bornée à 1 ; `[0, 0, 1]` si `r <= 0`.
-#[cfg_attr(not(test), allow(dead_code))]
 pub fn normale_dome(dx: f32, dy: f32, r: f32) -> [f32; 3] {
     if r <= 0.0 {
         return [0.0, 0.0, 1.0];
@@ -52,7 +50,6 @@ pub fn normale_dome(dx: f32, dy: f32, r: f32) -> [f32; 3] {
 
 /// Couleur d'un pixel du corps : diffus, noyau, lueur de bord et reflet spéculaire.
 /// Les composantes sont bornées à [0, 1].
-#[cfg_attr(not(test), allow(dead_code))]
 pub fn eclairer(n: [f32; 3], couleur: Rvb, claire: Rvb, m: &Matiere) -> Rvb {
     let nz = n[2];
     let diffus = 0.28 + 0.7 * produit(n, lumiere()).max(0.0);

@@ -5,11 +5,12 @@
 
 use ab_glyph::{point, Font, FontVec, PxScale, ScaleFont};
 use tiny_skia::{
-    Color, FillRule, GradientStop, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, PixmapPaint, Point,
-    RadialGradient, Rect, Shader, SpreadMode, Stroke, Transform,
+    Color, FillRule, GradientStop, LineCap, LineJoin, Mask, Paint, Path, PathBuilder, Pixmap, PixmapPaint, Point,
+    PremultipliedColorU8, RadialGradient, Rect, SpreadMode, Stroke, Transform,
 };
 
 use crate::couleur::{hex, Rvb, NUIT, ROUGE};
+use crate::eclairage::{eclairer, normale_dome, Matiere};
 use crate::scene::{Scene, CX, CY};
 
 fn couleur(c: Rvb, a: f32) -> Color {
@@ -52,17 +53,18 @@ pub struct Style {
     /// Force et étendue du halo.
     pub halo: f32,
     pub halo_rayon: f32,
-    /// Reflet brillant en haut à gauche (0 = aucun).
-    pub reflet: f32,
-    /// Liseré lumineux sur le bord (0 = aucun).
-    pub lisere: f32,
-    /// Cœur lumineux : le centre du dégradé tire vers le blanc (0 = non).
-    pub noyau: f32,
+    /// Matière du corps éclairé : reflet, lueur de bord et cœur clair (0 = aucun).
+    pub matiere: Matiere,
 }
 
 impl Style {
-    /// Allure retenue : cœur lumineux, liseré, reflet et halo marqué.
-    pub const VOID_GLOW: Style = Style { taille: 1.15, halo: 1.9, halo_rayon: 1.15, reflet: 0.3, lisere: 0.7, noyau: 0.45 };
+    /// Allure retenue : gelée éclairée (reflet, bord lumineux, cœur clair) et halo marqué.
+    pub const VOID_GLOW: Style = Style {
+        taille: 1.15,
+        halo: 1.9,
+        halo_rayon: 1.15,
+        matiere: Matiere { speculaire: 0.85, bord: 0.85, noyau: 0.9 },
+    };
 }
 
 pub fn dessiner_blob_style(cadre: &mut Pixmap, calque: &mut Pixmap, s: &Scene, x0: f32, y0: f32, cote: f32, st: &Style) {
@@ -125,37 +127,7 @@ pub fn dessiner_blob_style(cadre: &mut Pixmap, calque: &mut Pixmap, s: &Scene, x
 
 fn dessiner_corps(px: &mut Pixmap, s: &Scene, tr: Transform, st: &Style) {
     let Some(corps) = chemin_corps(s) else { return };
-    let b = corps.bounds();
-    let centre = Point::from_xy(b.x() + 0.4 * b.width(), b.y() + 0.36 * b.height());
-    let stops = vec![
-        GradientStop::new(0.0, couleur(crate::couleur::melanger(s.couleur_claire, hex(0xffffff), st.noyau), 1.0)),
-        GradientStop::new(0.62, couleur(s.couleur, 1.0)),
-        GradientStop::new(1.0, couleur(s.couleur_sombre, 1.0)),
-    ];
-    let r = 0.72 * (b.width() + b.height()) / 2.0;
-    let shader = RadialGradient::new(centre, centre, r, stops, SpreadMode::Pad, Transform::identity())
-        .unwrap_or(Shader::SolidColor(couleur(s.couleur, 1.0)));
-    px.fill_path(&corps, &Paint { shader, anti_alias: true, ..Paint::default() }, FillRule::Winding, tr, None);
-
-    if st.lisere > 0.0 {
-        px.stroke_path(&corps, &pinceau(s.couleur_claire, st.lisere), &trait_rond(1.4), tr, None);
-    }
-    if st.reflet > 0.0 {
-        // Reflet : une ellipse blanche floue, inclinée, en haut à gauche.
-        let (rx, ry) = (0.17 * b.width(), 0.09 * b.height());
-        let (cx, cy) = (b.x() + 0.33 * b.width(), b.y() + 0.2 * b.height());
-        let stops = vec![
-            GradientStop::new(0.0, couleur(hex(0xffffff), st.reflet)),
-            GradientStop::new(1.0, couleur(hex(0xffffff), 0.0)),
-        ];
-        let forme = Transform::from_translate(cx, cy).pre_rotate(-28.0).pre_scale(1.0, ry / rx);
-        if let (Some(shader), Some(cercle)) = (
-            RadialGradient::new(Point::zero(), Point::zero(), rx, stops, SpreadMode::Pad, Transform::identity()),
-            PathBuilder::from_circle(0.0, 0.0, rx),
-        ) {
-            px.fill_path(&cercle, &Paint { shader, anti_alias: true, ..Paint::default() }, FillRule::Winding, tr.pre_concat(forme), None);
-        }
-    }
+    remplir_corps_eclaire(px, s, &corps, tr, st);
 
     if s.joues_opacite > 0.01 {
         let rouge = pinceau(ROUGE, s.joues_opacite);
@@ -201,6 +173,46 @@ fn dessiner_corps(px: &mut Pixmap, s: &Scene, tr: Transform, st: &Style) {
     if let Some(c) = pb.finish() {
         px.fill_path(&c, &nuit, FillRule::Winding, tr, None);
         px.stroke_path(&c, &nuit, &trait_rond(1.3), tr, None);
+    }
+}
+
+/// Remplit le corps pixel par pixel, éclairé comme un dôme de gelée (voir `eclairage`).
+/// La couverture vient d'un masque limité au rectangle englobant du corps ; chaque pixel couvert
+/// est ramené dans le repère de la scène par l'inverse de `tr`, pour suivre décalage et taille.
+fn remplir_corps_eclaire(px: &mut Pixmap, s: &Scene, corps: &Path, tr: Transform, st: &Style) {
+    let Some(inv) = tr.invert() else { return };
+    // Rectangle englobant en pixels : `tr` n'est qu'échelle et translation, deux coins suffisent.
+    let b = corps.bounds();
+    let (mut a, mut z) = (Point::from_xy(b.left(), b.top()), Point::from_xy(b.right(), b.bottom()));
+    tr.map_point(&mut a);
+    tr.map_point(&mut z);
+    let (w, h) = (px.width() as i32, px.height() as i32);
+    let x0 = (a.x.min(z.x).floor() as i32 - 1).clamp(0, w);
+    let y0 = (a.y.min(z.y).floor() as i32 - 1).clamp(0, h);
+    let x1 = (a.x.max(z.x).ceil() as i32 + 1).clamp(0, w);
+    let y1 = (a.y.max(z.y).ceil() as i32 + 1).clamp(0, h);
+    let (mw, mh) = ((x1 - x0) as u32, (y1 - y0) as u32);
+    let Some(mut masque) = Mask::new(mw, mh) else { return };
+    masque.fill_path(corps, FillRule::Winding, true, tr.post_translate(-x0 as f32, -y0 as f32));
+
+    let f = &s.forme;
+    let largeur = px.width() as usize;
+    let pixels = px.pixels_mut();
+    for (my, ligne) in masque.data().chunks_exact(mw as usize).enumerate() {
+        let y = y0 + my as i32;
+        for (mx, &couverture) in ligne.iter().enumerate() {
+            if couverture == 0 {
+                continue;
+            }
+            let x = x0 + mx as i32;
+            let mut q = Point::from_xy(x as f32 + 0.5, y as f32 + 0.5);
+            inv.map_point(&mut q);
+            let (dx, dy) = (q.x - f.cx, q.y - f.cy);
+            let r = f.rayon_a(dy.atan2(dx));
+            let c = eclairer(normale_dome(dx, dy, r), s.couleur, s.couleur_claire, &st.matiere);
+            let i = y as usize * largeur + x as usize;
+            pixels[i] = composer(pixels[i], c, couverture as f32 / 255.0);
+        }
     }
 }
 
@@ -273,6 +285,15 @@ fn rectangle_arrondi(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
     pb.finish()
 }
 
+/// Pose une couleur `c` d'opacité `a` (0 à 1) sur le pixel prémultiplié `d` (source-over).
+fn composer(d: PremultipliedColorU8, c: Rvb, a: f32) -> PremultipliedColorU8 {
+    let a = a.min(1.0);
+    let melange = |s: f32, d: u8| ((s * a * 255.0) + d as f32 * (1.0 - a)).round().clamp(0.0, 255.0) as u8;
+    let alpha = melange(1.0, d.alpha());
+    let (r, g, b) = (melange(c.0, d.red()), melange(c.1, d.green()), melange(c.2, d.blue()));
+    PremultipliedColorU8::from_rgba(r.min(alpha), g.min(alpha), b.min(alpha), alpha).unwrap_or(d)
+}
+
 /// Ajoute une couleur `c` d'opacité `a` sur un pixel prémultiplié.
 fn poser_pixel(px: &mut Pixmap, x: i32, y: i32, c: Rvb, a: f32) {
     if x < 0 || y < 0 || x >= px.width() as i32 || y >= px.height() as i32 || a <= 0.0 {
@@ -280,13 +301,7 @@ fn poser_pixel(px: &mut Pixmap, x: i32, y: i32, c: Rvb, a: f32) {
     }
     let i = (y as u32 * px.width() + x as u32) as usize;
     let d = px.pixels()[i];
-    let a = a.min(1.0);
-    let melange = |s: f32, d: u8| ((s * a * 255.0) + d as f32 * (1.0 - a)).round().clamp(0.0, 255.0) as u8;
-    let alpha = melange(1.0, d.alpha());
-    let (r, g, b) = (melange(c.0, d.red()), melange(c.1, d.green()), melange(c.2, d.blue()));
-    if let Some(p) = tiny_skia::PremultipliedColorU8::from_rgba(r.min(alpha), g.min(alpha), b.min(alpha), alpha) {
-        px.pixels_mut()[i] = p;
-    }
+    px.pixels_mut()[i] = composer(d, c, a);
 }
 
 /// Place qu'il faut au-dessus (ou au-dessous) du blob pour ce texte, queue et marge comprises,
@@ -460,13 +475,113 @@ mod tests {
         assert_eq!(px.pixel(125, 243).unwrap().alpha(), 0, "le bas de la fenêtre (le blob) reste libre");
     }
 
+    /// Scène de référence des tests d'éclairage, sans reflets dans les yeux (ils seraient blancs).
+    fn scene_eclairage() -> Scene {
+        let mut s = calculer_scene(&apparence(Humeur::Content), 1.0, 0.0, 0.0);
+        s.reflets = 0.0;
+        s
+    }
+
+    /// Dessine `s` dans un carré de 200 px et rend l'image et le centre du corps en pixels.
+    fn rendre_200(s: &Scene) -> (Pixmap, f32, f32) {
+        let mut px = Pixmap::new(200, 200).unwrap();
+        let mut calque = Pixmap::new(200, 200).unwrap();
+        dessiner_blob(&mut px, &mut calque, s, 0.0, 0.0, 200.0);
+        let k = 2.0;
+        (px, (s.forme.cx + s.decalage.x) * k, (s.forme.cy + s.decalage.y) * k)
+    }
+
+    /// Pixel opaque le plus lumineux du disque du corps, yeux exclus.
+    fn le_plus_clair(px: &Pixmap, s: &Scene, centre: (f32, f32)) -> (u32, u32) {
+        let k = 2.0 * Style::VOID_GLOW.taille;
+        let r = s.forme.r * k * 0.95;
+        // Un œil en pixels : boîte autour de son centre, élargie d'un pixel.
+        let dans_un_oeil = |x: f32, y: f32| {
+            s.yeux.iter().any(|o| {
+                let (ox, oy) = (centre.0 + (o.cx - s.forme.cx) * k, centre.1 + (o.cy - s.forme.cy) * k);
+                (x - ox).abs() <= o.rx * k + 1.0 && (y - oy).abs() <= o.ry * k + 1.0
+            })
+        };
+        let mut meilleur = (0u32, 0u32, -1.0f32);
+        for y in 0..px.height() {
+            for x in 0..px.width() {
+                let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+                let p = px.pixel(x, y).unwrap();
+                if p.alpha() < 255 || (fx - centre.0).hypot(fy - centre.1) > r || dans_un_oeil(fx, fy) {
+                    continue;
+                }
+                let l = 0.2126 * p.red() as f32 + 0.7152 * p.green() as f32 + 0.0722 * p.blue() as f32;
+                if l > meilleur.2 {
+                    meilleur = (x, y, l);
+                }
+            }
+        }
+        assert!(meilleur.2 >= 0.0, "aucun pixel de corps trouvé");
+        (meilleur.0, meilleur.1)
+    }
+
+    #[test]
+    fn le_point_le_plus_clair_est_en_haut_a_gauche_du_corps() {
+        let s = scene_eclairage();
+        let (px, cx, cy) = rendre_200(&s);
+        let (x, y) = le_plus_clair(&px, &s, (cx, cy));
+        assert!((x as f32) < cx && (y as f32) < cy, "maximum en ({x}, {y}), centre ({cx}, {cy})");
+    }
+
+    #[test]
+    fn hors_du_chemin_tout_reste_transparent_sauf_le_halo() {
+        let mut s = scene_eclairage();
+        s.halo_opacite = 0.0;
+        let (px, cx, cy) = rendre_200(&s);
+        let r = s.forme.r * 2.0 * Style::VOID_GLOW.taille;
+        let loin = ((cx + 1.3 * r) as u32, cy as u32);
+        for (x, y) in [(0, 0), (199, 0), (0, 199), (199, 199), loin] {
+            assert_eq!(px.pixel(x, y).unwrap().alpha(), 0, "({x}, {y}) non transparent");
+        }
+    }
+
+    #[test]
+    fn le_reflet_suit_le_decalage() {
+        let s = scene_eclairage();
+        let (px, cx, cy) = rendre_200(&s);
+        let (x0, _) = le_plus_clair(&px, &s, (cx, cy));
+        let mut s2 = s.clone();
+        s2.decalage.x += 8.0;
+        let (px2, cx2, cy2) = rendre_200(&s2);
+        let (x1, _) = le_plus_clair(&px2, &s2, (cx2, cy2));
+        let ecart = x1 as f32 - x0 as f32;
+        assert!((ecart - 16.0).abs() <= 2.0, "décalage de {ecart} px au lieu de 16");
+    }
+
+    #[test]
+    fn le_style_porte_une_matiere() {
+        let m = Style::VOID_GLOW.matiere;
+        assert_eq!(m, Matiere { speculaire: 0.85, bord: 0.85, noyau: 0.9 });
+    }
+
+    /// Durée d'un rendu du blob à 330 px : `cargo test --release chrono_blob -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn chrono_blob() {
+        let s = calculer_scene(&apparence(Humeur::Content), 1.0, 0.0, 0.0);
+        let mut px = Pixmap::new(330, 330).unwrap();
+        let mut calque = Pixmap::new(330, 330).unwrap();
+        let n = 300;
+        let debut = std::time::Instant::now();
+        for _ in 0..n {
+            px.fill(Color::TRANSPARENT);
+            dessiner_blob(&mut px, &mut calque, &s, 0.0, 0.0, 330.0);
+        }
+        println!("dessiner_blob 330 px : {:.3} ms", debut.elapsed().as_secs_f64() * 1000.0 / n as f64);
+    }
+
     /// Planche de variantes d'allure : `cargo test variantes -- --ignored`, écrit `target/variantes.bmp`.
     #[test]
     #[ignore]
     fn variantes() {
         let styles = [
-            ("A", Style { taille: 1.0, halo: 1.0, halo_rayon: 1.0, reflet: 0.0, lisere: 0.0, noyau: 0.0 }),
-            ("B", Style { taille: 1.15, halo: 1.3, halo_rayon: 1.0, reflet: 0.55, lisere: 0.45, noyau: 0.0 }),
+            ("A", Style { taille: 1.0, halo: 1.0, halo_rayon: 1.0, matiere: Matiere { speculaire: 0.0, bord: 0.0, noyau: 0.0 } }),
+            ("B", Style { taille: 1.15, halo: 1.3, halo_rayon: 1.0, matiere: Matiere { speculaire: 0.5, bord: 0.5, noyau: 0.5 } }),
             ("C", Style::VOID_GLOW),
         ];
         let humeurs = [Humeur::Content, Humeur::Essouffle, Humeur::Gonfle];

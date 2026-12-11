@@ -51,7 +51,7 @@ Les seuils sont dans un fichier de configuration, pas en dur dans le code.
 
 ## Rendu
 
-- Dessin natif en Rust (tiny-skia) dans une fenêtre Windows superposée, sans webview. Forme de blob par une courbe déformée (bruit ou sinus), yeux et bouche en formes simples.
+- Dessin natif en Rust (tiny-skia) dans une fenêtre Windows superposée, sans webview. Forme de blob par une courbe déformée (bruit ou sinus), yeux et bouche en formes simples. Corps éclairé pixel par pixel comme un volume (reflet, bord lumineux, cœur clair), sans GPU.
 - Couleurs Void Glow : fond transparent, lueur cyan `#6a9bb8` au calme, rouge `#e03545` quand ça va mal, interpolation entre les deux.
 - Toutes les transitions sont douces (300 à 800 ms).
 

@@ -56,7 +56,6 @@ pub struct Z {
 /// Forme du corps : centre, rayon de base, amplitude d'ondulation et temps,
 /// de quoi retrouver le rayon déformé à n'importe quel angle.
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(not(test), allow(dead_code))]
 pub struct Forme {
     pub cx: f32,
     pub cy: f32,
@@ -65,7 +64,6 @@ pub struct Forme {
     pub t: f32,
 }
 
-#[cfg_attr(not(test), allow(dead_code))]
 impl Forme {
     /// Rayon du contour à l'angle `angle` : r·(1 + ondulation·déformation).
     pub fn rayon_a(&self, angle: f32) -> f32 {
