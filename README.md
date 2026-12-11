@@ -82,7 +82,7 @@ For comparison, the first version (Tauri + React + WebView2) used 96 MB of priva
 - A game in borderless windowed mode that is not in the `jeux` list is not detected: add it to the list.
 - The executable has no file icon yet.
 - The interface text (bubble, menu) is in French.
-- The menu (right click on the blob or on the icon) has been opened by hand. The left click on the icon has been checked for real.
+- The menu (right click on the blob or on the icon) and the Phrases window have been opened by hand. The left click on the icon has been checked for real.
 
 ## License
 
