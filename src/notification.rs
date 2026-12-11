@@ -1,7 +1,7 @@
-// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Mr-Aurevo-X
 
-//! Icône dans la zone de notification : afficher / cacher, taille, quitter. Win32 pur.
+//! Icône dans la zone de notification : afficher / cacher, taille, à propos, quitter. Win32 pur.
 
 use std::ptr::null_mut;
 
@@ -31,6 +31,7 @@ const ID_ICONE: u32 = 1;
 pub const CMD_AFFICHER: u32 = 1;
 pub const CMD_QUITTER: u32 = 2;
 pub const CMD_PHRASES: u32 = 3;
+pub const CMD_A_PROPOS: u32 = 4;
 pub const CMD_PETIT: u32 = 11;
 pub const CMD_MOYEN: u32 = 12;
 pub const CMD_GRAND: u32 = 13;
@@ -130,9 +131,11 @@ pub fn menu(hwnd: HWND, cache: bool, taille: Taille) -> u32 {
         AppendMenuW(tailles, coche(Taille::Grand), CMD_GRAND as usize, grand.as_ptr());
         let afficher = texte(if cache { "Afficher le blob" } else { "Cacher le blob" });
         let (taille_txt, phrases, quitter) = (texte("Taille"), texte("Phrases…"), texte("Quitter"));
+        let a_propos = texte("À propos de VoidBlob…");
         AppendMenuW(principal, MF_STRING, CMD_AFFICHER as usize, afficher.as_ptr());
         AppendMenuW(principal, MF_POPUP, tailles as usize, taille_txt.as_ptr());
         AppendMenuW(principal, MF_STRING, CMD_PHRASES as usize, phrases.as_ptr());
+        AppendMenuW(principal, MF_STRING, CMD_A_PROPOS as usize, a_propos.as_ptr());
         AppendMenuW(principal, MF_SEPARATOR, 0, null_mut());
         AppendMenuW(principal, MF_STRING, CMD_QUITTER as usize, quitter.as_ptr());
 

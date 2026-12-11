@@ -1,11 +1,12 @@
-// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Mr-Aurevo-X
 
-//! VoidBlob : un Tamagotchi pour PC, une petite boule lumineuse qui réagit à l'état réel de l'ordinateur.
+//! VoidBlob : un « desktop pet » (compagnon de bureau) pour PC, une petite boule lumineuse qui réagit à l'état réel de l'ordinateur.
 //! 100 % local, lecture seule, aucune requête réseau.
 
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod a_propos;
 mod apparence;
 mod bulle;
 mod capteurs;

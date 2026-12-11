@@ -1,5 +1,5 @@
-// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Mr-Aurevo-X
 
 //! La fenêtre du blob : une fenêtre Win32 « superposée » (layered) dont chaque pixel porte sa propre
 //! transparence. Les pixels entièrement transparents laissent passer les clics vers ce qui est dessous.
@@ -482,6 +482,7 @@ impl App {
                 self.appliquer_visibilite();
             }
             notification::CMD_PHRASES => editeur::ouvrir(self.hwnd, self.dossier.clone()),
+            notification::CMD_A_PROPOS => crate::a_propos::montrer(self.hwnd),
             notification::CMD_PETIT => self.changer_taille(Taille::Petit),
             notification::CMD_MOYEN => self.changer_taille(Taille::Moyen),
             notification::CMD_GRAND => self.changer_taille(Taille::Grand),
