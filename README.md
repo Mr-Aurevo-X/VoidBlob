@@ -11,7 +11,7 @@ Design spec (internal, in French): `docs/SPEC.md`. The name is provisional.
 - A single Rust executable of about 1.1 MB, with no webview and no runtime to install. The window is a Windows "layered" window: every pixel has its own transparency, and empty areas let clicks through to whatever is underneath.
 - The window stays on top, in the bottom-right corner. Drag it to move it; its position and size are remembered. A second instance exits on its own.
 - The blob is drawn in code with tiny-skia ("Void Glow" look):
-  - a glowing core, a light rim, a highlight and a halo;
+  - a body lit pixel by pixel like a 3D jelly (specular highlight, light rim, bright translucent core, soft shading), with a halo; no GPU involved;
   - an organic breathing body, blinking eyes, a mouth, eyebrows, cheeks and "z z z".
   - Its colour is interpolated between cyan `#6a9bb8` and red `#e03545`.
 - 7 moods: happy, bloated (RAM), out of breath (CPU), hungry (disk), bored (idle), asleep (idle for a long time, or at night), game standby (full screen). Transitions are smooth (~550 ms).
@@ -81,6 +81,8 @@ What the columns mean:
 | Game standby (window hidden) | 0 | 0.00 % | 8.5 MB | 21.6 MB |
 
 **Within budget**: the spec requires less than 1 % CPU and at most 60 MB of RAM.
+
+Measured again on 11 December 2026 after the 3D jelly lighting, same machine and method, blob at **large** size (the most pixels to light): **0.25 % CPU** (4 % of one core) at 20 frames/s, **10.3 MB** private RAM, 23.2 MB working set. The out-of-breath state (30 frames/s) was not measured with the new lighting; scaling from the large-size figure gives about 0.4 %.
 
 After adding the game list (reading the foreground process every 5 s), the happy state measures 0.24 % CPU and 9.2 MB of private RAM: the same order of magnitude. The statically linked portable build measured 9.8 MB of private RAM at start-up.
 
