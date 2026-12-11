@@ -48,3 +48,8 @@ Aurélien a choisi A le 11 décembre 2026 après les maquettes animées.
 - Réglages exacts (puissance du reflet, force du bord) : calés à l'œil sur la maquette A, dans `Style::VOID_GLOW`.
 - Tests : `eclairer` (le reflet est le point le plus clair, le bord plus clair que le flanc, couleur d'humeur conservée au centre) et le rayon par angle cohérent avec le contour existant.
 - Vérification : `cargo test`, `cargo clippy --all-targets`, coup d'œil dans l'app réelle, puis mesure CPU/RAM refaite et notée dans le README.
+
+## Note après réalisation (11 décembre 2026)
+
+- `Forme` n'a pas de champ « aplatissement du souffle » : le souffle met le rayon à l'échelle de façon uniforme.
+- Retirer le liseré tracé réduit la silhouette d'environ 0,7 unité de scène ; la zone cliquable change à peine, car le halo la domine.

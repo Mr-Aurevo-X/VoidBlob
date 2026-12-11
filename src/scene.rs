@@ -6,7 +6,7 @@
 use std::f32::consts::PI;
 
 use crate::apparence::Apparence;
-use crate::couleur::{couleur_stress, melanger, Rvb, BLANC, NUIT};
+use crate::couleur::{couleur_stress, melanger, Rvb, BLANC};
 
 pub const RAYON: f32 = 28.0;
 pub const CX: f32 = 50.0;
@@ -66,8 +66,41 @@ pub struct Forme {
 
 impl Forme {
     /// Rayon du contour à l'angle `angle` : r·(1 + ondulation·déformation).
+    #[cfg(test)]
     pub fn rayon_a(&self, angle: f32) -> f32 {
         self.r * (1.0 + self.ondulation * deformation(angle, self.t))
+    }
+
+    /// Version par direction de `rayon_a`, à préparer une fois par image.
+    pub fn rayon_rapide(&self) -> RayonRapide {
+        let (s2, c2) = (1.3 * self.t).sin_cos();
+        let (s3, c3) = (-0.9 * self.t + 1.7).sin_cos();
+        RayonRapide { r: self.r, ondulation: self.ondulation, c2: 0.6 * c2, s2: 0.6 * s2, c3: 0.4 * c3, s3: 0.4 * s3 }
+    }
+}
+
+/// Rayon du contour par direction (cos, sin), sans `atan2` ni `sin` par appel.
+/// Les identités sin 2a = 2·s·c, cos 2a = c² − s², sin 3a = 3s − 4s³, cos 3a = 4c³ − 3c
+/// développent `deformation` : sin(ka + φ) = sin ka·cos φ + cos ka·sin φ, avec cos φ et sin φ
+/// calculés une seule fois ici. Exact (à l'arrondi flottant près), pas une approximation.
+#[derive(Clone, Copy, Debug)]
+pub struct RayonRapide {
+    r: f32,
+    ondulation: f32,
+    /// 0,6·cos φ₂, 0,6·sin φ₂, 0,4·cos φ₃, 0,4·sin φ₃.
+    c2: f32,
+    s2: f32,
+    c3: f32,
+    s3: f32,
+}
+
+impl RayonRapide {
+    /// Rayon du contour dans la direction unitaire (`c`, `s`) = (cos θ, sin θ).
+    pub fn rayon(&self, c: f32, s: f32) -> f32 {
+        let (sin2, cos2) = (2.0 * s * c, c * c - s * s);
+        let (sin3, cos3) = (s * (3.0 - 4.0 * s * s), c * (4.0 * c * c - 3.0));
+        let d = sin2 * self.c2 + cos2 * self.s2 + sin3 * self.c3 + cos3 * self.s3;
+        self.r * (1.0 + self.ondulation * d)
     }
 }
 
@@ -79,7 +112,6 @@ pub struct Scene {
     pub corps: [Cubique; POINTS],
     pub couleur: Rvb,
     pub couleur_claire: Rvb,
-    pub couleur_sombre: Rvb,
     pub opacite: f32,
     pub halo_r: f32,
     pub halo_opacite: f32,
@@ -203,7 +235,6 @@ pub fn calculer_scene(a: &Apparence, t: f32, clignement: f32, sursaut: f32) -> S
         corps: courbe_fermee(&pts),
         couleur,
         couleur_claire: melanger(couleur, BLANC, 0.45),
-        couleur_sombre: melanger(couleur, NUIT, 0.35),
         opacite: a.opacite,
         halo_r: r * 1.6,
         halo_opacite: a.eclat,
@@ -223,6 +254,18 @@ pub fn calculer_scene(a: &Apparence, t: f32, clignement: f32, sursaut: f32) -> S
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn le_rayon_par_direction_egale_rayon_a() {
+        let f = Forme { cx: 0.0, cy: 0.0, r: 57.0, ondulation: 0.11, t: 12.34 };
+        let rapide = f.rayon_rapide();
+        for i in 0..2000 {
+            let a = -PI + 2.0 * PI * i as f32 / 2000.0;
+            let (s, c) = a.sin_cos();
+            let ecart = (rapide.rayon(c, s) - f.rayon_a(a)).abs();
+            assert!(ecart < 1e-3, "angle {a} : écart {ecart}");
+        }
+    }
+
     use super::*;
     use crate::apparence::apparence;
     use crate::humeur::Humeur;

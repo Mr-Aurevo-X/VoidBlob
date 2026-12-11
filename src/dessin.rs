@@ -10,7 +10,7 @@ use tiny_skia::{
 };
 
 use crate::couleur::{hex, Rvb, NUIT, ROUGE};
-use crate::eclairage::{eclairer, normale_dome, Matiere};
+use crate::eclairage::{eclairer, normale_dome_h, Matiere};
 use crate::scene::{Scene, CX, CY};
 
 fn couleur(c: Rvb, a: f32) -> Color {
@@ -196,6 +196,7 @@ fn remplir_corps_eclaire(px: &mut Pixmap, s: &Scene, corps: &Path, tr: Transform
     masque.fill_path(corps, FillRule::Winding, true, tr.post_translate(-x0 as f32, -y0 as f32));
 
     let f = &s.forme;
+    let rayon = f.rayon_rapide();
     let largeur = px.width() as usize;
     let pixels = px.pixels_mut();
     for (my, ligne) in masque.data().chunks_exact(mw as usize).enumerate() {
@@ -208,8 +209,10 @@ fn remplir_corps_eclaire(px: &mut Pixmap, s: &Scene, corps: &Path, tr: Transform
             let mut q = Point::from_xy(x as f32 + 0.5, y as f32 + 0.5);
             inv.map_point(&mut q);
             let (dx, dy) = (q.x - f.cx, q.y - f.cy);
-            let r = f.rayon_a(dy.atan2(dx));
-            let c = eclairer(normale_dome(dx, dy, r), s.couleur, s.couleur_claire, &st.matiere);
+            let h = dx.hypot(dy);
+            // Au centre exact la direction est indéfinie, mais le rayon n'y sert pas (normale vers nous).
+            let r = if h > f32::EPSILON { { let inv = 1.0 / h; rayon.rayon(dx * inv, dy * inv) } } else { f.r };
+            let c = eclairer(normale_dome_h(dx, dy, h, r), s.couleur, s.couleur_claire, &st.matiere);
             let i = y as usize * largeur + x as usize;
             pixels[i] = composer(pixels[i], c, couverture as f32 / 255.0);
         }
@@ -415,6 +418,7 @@ pub fn dessiner_icone(n: u32) -> Option<Pixmap> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::eclairage::normale_dome;
     use crate::apparence::apparence;
     use crate::humeur::Humeur;
     use crate::scene::calculer_scene;

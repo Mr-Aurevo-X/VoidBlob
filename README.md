@@ -79,10 +79,11 @@ What the columns mean:
 | Happy | 20 | 0.27 % | 8.5 MB | 21.6 MB |
 | Out of breath (most animated) | 30 | 0.29 % | 8.5 MB | 21.6 MB |
 | Game standby (window hidden) | 0 | 0.00 % | 8.5 MB | 21.6 MB |
+| Happy or bored, large size, 100 % scale, with 3D lighting (11 December 2026) | 20 | 0.25 % | 10.3 MB | 23.2 MB |
 
 **Within budget**: the spec requires less than 1 % CPU and at most 60 MB of RAM.
 
-Measured again on 11 December 2026 after the 3D jelly lighting, same machine and method, blob at **large** size (the most pixels to light): **0.25 % CPU** (4 % of one core) at 20 frames/s, **10.3 MB** private RAM, 23.2 MB working set. The out-of-breath state (30 frames/s) was not measured with the new lighting; scaling from the large-size figure gives about 0.4 %.
+Measured again on 11 December 2026 with the 3D jelly lighting (see the last table row). Worst case (large size, 150 % display scale, 30 frames/s): just under 1 % of the machine (about 0.95 %), estimated as 5.1 ms per frame × 30 / 1000 / 16 cores (release `chrono_blob`, 330 px, body drawing only); this is an estimate, not a measurement.
 
 After adding the game list (reading the foreground process every 5 s), the happy state measures 0.24 % CPU and 9.2 MB of private RAM: the same order of magnitude. The statically linked portable build measured 9.8 MB of private RAM at start-up.
 
