@@ -1,0 +1,4 @@
+# CRT Visual C++ liée en statique : l'exécutable ne dépend plus de
+# VCRUNTIME140.dll et se lance sur un Windows neuf, sans redistribuable.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

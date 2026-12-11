@@ -9,3 +9,4 @@ target/
 *.pfx
 .DS_Store
 Thumbs.db
+dist/
