@@ -560,4 +560,50 @@ mod tests {
         }
         std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/target/apercu.bmp"), o).unwrap();
     }
+
+    /// Régénère `assets/voidblob.ico` (exe, installateur) à partir du dessin de l'icône :
+    /// `cargo test --release -- --ignored ecrire_icone`.
+    #[test]
+    #[ignore]
+    fn ecrire_icone() {
+        let tailles = [16u32, 20, 24, 32, 40, 48, 64, 96, 128];
+        let mut images: Vec<Vec<u8>> = Vec::new();
+        for n in tailles {
+            let px = dessiner_icone(n).unwrap();
+            // Entrée DIB 32 bits : en-tête, pixels BVRA de bas en haut, puis masque ET vide.
+            let mut d = Vec::new();
+            for v in [40u32, n, 2 * n] {
+                d.extend_from_slice(&v.to_le_bytes());
+            }
+            d.extend_from_slice(&1u16.to_le_bytes());
+            d.extend_from_slice(&32u16.to_le_bytes());
+            d.extend_from_slice(&[0u8; 24]);
+            for y in (0..n).rev() {
+                for x in 0..n {
+                    let c = px.pixel(x, y).unwrap().demultiply();
+                    d.extend_from_slice(&[c.blue(), c.green(), c.red(), c.alpha()]);
+                }
+            }
+            d.resize(d.len() + (n.div_ceil(32) * 4 * n) as usize, 0);
+            images.push(d);
+        }
+        let mut ico = vec![0u8, 0, 1, 0];
+        ico.extend_from_slice(&(tailles.len() as u16).to_le_bytes());
+        let mut decalage = 6 + 16 * tailles.len() as u32;
+        for (n, d) in tailles.iter().zip(&images) {
+            let cote = if *n >= 256 { 0 } else { *n as u8 };
+            ico.extend_from_slice(&[cote, cote, 0, 0]);
+            ico.extend_from_slice(&1u16.to_le_bytes());
+            ico.extend_from_slice(&32u16.to_le_bytes());
+            ico.extend_from_slice(&(d.len() as u32).to_le_bytes());
+            ico.extend_from_slice(&decalage.to_le_bytes());
+            decalage += d.len() as u32;
+        }
+        for d in &images {
+            ico.extend_from_slice(d);
+        }
+        let dossier = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
+        std::fs::create_dir_all(dossier).unwrap();
+        std::fs::write(format!("{dossier}/voidblob.ico"), ico).unwrap();
+    }
 }

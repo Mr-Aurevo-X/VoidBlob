@@ -1,0 +1,22 @@
+{
+  "appName": "VoidBlob",
+  "appId": "960388a1-809a-43b7-94b6-4958b7e4fc61",
+  "exeName": "VoidBlob.exe",
+  "layout": "onefile",
+  "source": "target/release/voidblob.exe",
+  "icon": "assets/voidblob.ico",
+  "privileges": "lowest",
+  "publisher": "Mr-Aurevo-X",
+  "url": "https://github.com/Mr-Aurevo-X/VoidBlob",
+  "extraFiles": ["LICENSE", "NOTICE", "TRADEMARK.md"],
+  "licenseFile": "",
+  "desktopIconChecked": false,
+  "runAfterInstall": true,
+  "closeRunningApp": true,
+  "installDelete": [],
+  "prerequisites": {
+    "webview2": false
+  },
+  "webview2Bootstrapper": "",
+  "customIss": "installer/voidblob.iss"
+}
