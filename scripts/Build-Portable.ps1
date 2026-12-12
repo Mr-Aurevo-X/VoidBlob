@@ -8,14 +8,8 @@ Set-Location $racine
 $version = (Select-String -Path 'Cargo.toml' -Pattern '^version\s*=\s*"([^"]+)"' |
     Select-Object -First 1).Matches[0].Groups[1].Value
 
-cargo build --release
-if ($LASTEXITCODE -ne 0) { throw 'cargo build a échoué' }
-
+& (Join-Path $PSScriptRoot 'Build-Release.ps1')
 $exe = Join-Path $racine 'target\release\voidblob.exe'
-$texte = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($exe))
-if ($texte -match 'VCRUNTIME140\.dll') {
-    throw "L'exe dépend encore de VCRUNTIME140.dll : vérifier .cargo\config.toml (crt-static)"
-}
 
 $dist = Join-Path $racine 'dist'
 $etape = Join-Path $dist "VoidBlob-$version"

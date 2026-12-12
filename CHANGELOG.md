@@ -6,7 +6,7 @@
 - VoidBlob is now in English and French: menu, About box, Phrases window and the blob's sentences. Menu → Language; by default it follows the language shared by the Mr-Aurevo-X apps, then the Windows language. English sentences live in `phrases.en.json`; your existing `phrases.json` stays the French one.
 - New « About VoidBlob… » menu entry: version, licence, no-warranty notice and a link to the source code (opened in your browser only if you answer yes).
 - The body is lit pixel by pixel like a 3D jelly (specular highlight, light rim, bright core, soft shading), still without GPU and under 1 % CPU.
-- The executable now carries its product name, publisher, copyright and version in its file properties.
+- The executable now carries its product name, publisher, copyright and version in its file properties, and no longer contains the build machine's folder paths.
 - The installer shows the licence and ships `THIRD_PARTY_NOTICES.md` (licences of the bundled Rust crates); so does the portable zip.
 - New `PRIVACY.md`, `TERMS.md`, `SECURITY.md` and `CONTRIBUTING.md`.
 

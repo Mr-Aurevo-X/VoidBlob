@@ -94,6 +94,8 @@ cargo run --release            # run it
 | `.\scripts\Build-Setup.ps1` | `dist\VoidBlob-Setup-<version>.exe` (Inno Setup kit in `installer\`) |
 | `cargo test -- --ignored --nocapture` | also reads the real sensors, writes `target\apercu.bmp` (the moods and the bubble) and `target\variantes.bmp`, and regenerates `assets\voidblob.ico` |
 
+Both release scripts compile through `scripts\Build-Release.ps1`, which rewrites the source paths kept in the executable (`--remap-path-prefix`), so it does not contain your user folder or project path, and checks it.
+
 The icon (`assets/voidblob.ico`) is drawn from the blob itself and embedded with the version details by `build.rs`. The design notes (in French) are in [`docs/SPEC.md`](docs/SPEC.md).
 
 ## Known limitations
