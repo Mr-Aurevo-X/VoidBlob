@@ -2,8 +2,11 @@
 
 A desktop pet for Windows: a small glowing blob that lives in a corner of the screen and reacts to the real state of your computer.
 
+> **Beta.** VoidBlob is beta software: it works, but it is still young and may have rough edges. Please report problems in [Issues](https://github.com/Mr-Aurevo-X/VoidBlob/issues).
+
 [![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/VoidBlob?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/VoidBlob/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
+![Status: beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
 ![VoidBlob's seven moods and its speech bubble](docs/screenshots/ui.png)
