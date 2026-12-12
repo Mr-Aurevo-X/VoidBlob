@@ -37,5 +37,5 @@ If you chose « start at sign-in » in the installer, there is also a `VoidBlob`
 ## How to delete everything
 
 1. Quit VoidBlob (menu → Quit).
-2. Uninstall it from Windows Settings › Apps (this also removes the start-at-sign-in value), or delete the portable folder.
+2. Uninstall it from Windows Settings › Apps (this also removes the start-at-sign-in value). If you built VoidBlob yourself, delete the folder you run it from.
 3. Delete the folder `%APPDATA%\be.voidblob.desktop\`. If no other Mr-Aurevo-X app is installed, you can also delete `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`.

@@ -15,7 +15,7 @@ labels: bug
 
 **Version and system**
 - VoidBlob version (menu → « À propos de VoidBlob… »):
-- Installer or portable zip:
+- Installer or built from source:
 - Windows version:
 
 Please do not paste personal data. For a security issue, do not open an issue: see SECURITY.md.

@@ -26,10 +26,7 @@ It swells when RAM is full, turns red when the CPU is busy, gets bored when you 
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/VoidBlob/releases/latest):
-
-- **`VoidBlob-Setup-<version>.exe`**: the installer (English and French). It installs for the current user in `%LOCALAPPDATA%\Programs\VoidBlob`, without administrator rights, adds a Start menu shortcut, an optional desktop shortcut, and offers to start VoidBlob when you sign in. Uninstall it from Windows Settings › Apps.
-- **`VoidBlob-<version>-portable.zip`**: `VoidBlob.exe` with `LICENSE`, `NOTICE`, `TRADEMARK.md` and `THIRD_PARTY_NOTICES.md`. Unzip it anywhere and run `VoidBlob.exe`.
+Get the installer, **`VoidBlob-Setup-<version>.exe`** (English and French), from [Releases](https://github.com/Mr-Aurevo-X/VoidBlob/releases/latest). It installs for the current user in `%LOCALAPPDATA%\Programs\VoidBlob`, without administrator rights, adds a Start menu shortcut, an optional desktop shortcut, and offers to start VoidBlob when you sign in. Uninstall it from Windows Settings › Apps.
 
 Check the download against the SHA-256 published with the release:
 
