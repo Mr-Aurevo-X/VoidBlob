@@ -5,14 +5,10 @@
 //!
 //! Le sprite fait 16 colonnes ; la grille ajoute une case de contour tout autour.
 
-// Branché sur la fenêtre et l'icône à l'étape suivante.
-#![allow(dead_code)]
-
 use std::f32::consts::PI;
 
 use crate::apparence::Apparence;
 use crate::couleur::{couleur_stress, Rvb};
-use crate::scene::bailler;
 
 /// Largeur et hauteur de la grille, contour compris.
 pub const COLONNES: i32 = 18;
@@ -98,6 +94,27 @@ pub struct Pose {
     pub opacite: f32,
     pub echelle: f32,
     pub halo: f32,
+}
+
+/// Fermeture des paupières pendant un clignement (0 ouvert → 1 fermé → 0), durée en secondes.
+pub fn fermeture_clignement(t: f32, debut: f32) -> f32 {
+    const DUREE: f32 = 0.16;
+    let q = (t - debut) / DUREE;
+    if q <= 0.0 || q >= 1.0 {
+        0.0
+    } else {
+        1.0 - (2.0 * q - 1.0).abs()
+    }
+}
+
+/// Intensité du bâillement (0 à 1), un bâillement d'environ 2 s toutes les 11 s.
+pub fn bailler(t: f32) -> f32 {
+    let phase = t.rem_euclid(11.0) / 11.0;
+    if phase < 0.82 {
+        0.0
+    } else {
+        (PI * (phase - 0.82) / 0.18).sin()
+    }
 }
 
 /// `a` : apparence courante (déjà interpolée) ; `t` : temps en secondes ;
@@ -268,6 +285,10 @@ mod tests {
     use crate::couleur::couleur_stress;
     use crate::humeur::Humeur;
 
+    fn proche(a: f32, b: f32) -> bool {
+        (a - b).abs() < 1e-4
+    }
+
     fn pose(h: Humeur) -> Pose {
         poser(&apparence(h), 1.0, 0.0, 0.0)
     }
@@ -336,5 +357,18 @@ mod tests {
     #[test]
     fn le_saut_monte_le_spectre() {
         assert!(poser(&apparence(Humeur::Content), 1.0, 0.0, 0.5).dy <= -3);
+    }
+
+    #[test]
+    fn le_clignement_ferme_puis_rouvre() {
+        assert_eq!(fermeture_clignement(0.0, 1.0), 0.0);
+        assert!(proche(fermeture_clignement(1.08, 1.0), 1.0));
+        assert_eq!(fermeture_clignement(1.2, 1.0), 0.0);
+    }
+
+    #[test]
+    fn le_baillement_est_rare() {
+        assert_eq!(bailler(3.0), 0.0);
+        assert!(bailler(10.0) > 0.9);
     }
 }

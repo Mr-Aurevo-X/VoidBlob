@@ -44,8 +44,7 @@ use crate::mesure::Partage;
 use crate::notification::{self, texte};
 use crate::phrases;
 use crate::position::{self, Rect};
-use crate::scene::fermeture_clignement;
-use crate::spectre::poser;
+use crate::spectre::{fermeture_clignement, poser};
 use crate::visibilite::visible_voulue;
 
 /// Message posté par le thread de mesure : `wParam` = rang de la nouvelle humeur.
