@@ -9,13 +9,13 @@ A desktop pet for Windows: a small glowing blob that lives in a corner of the sc
 ![Status: beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
-![VoidBlob's seven moods and its speech bubble](docs/screenshots/ui.png)
+![The Spectre's seven moods and its speech bubble](docs/screenshots/ui.png)
 
 It swells when RAM is full, turns red when the CPU is busy, gets bored when you are away, and sleeps while you play. 100 % local, read-only, and light: about 0.3 % CPU and 10 MB of RAM.
 
 ## Features
 
-- **A living blob**, drawn in code with tiny-skia (no webview, no GPU): breathing body lit like a 3D jelly, halo, blinking eyes, mouth, eyebrows, cheeks and « z z z ». Its colour moves between cyan `#6a9bb8` and red `#e03545`.
+- **A living blob**, drawn in code with tiny-skia (no webview, no GPU): a small pixel-art ghost from the Void, the Spectre: wavy hem, soft halo, blinking eyes, mouth, eyebrows, cheeks, sweat drop and « z z z ». Its colour moves between cyan `#6a9bb8` and red `#e03545`.
 - **7 moods** from real measurements taken every 5 s: happy, bloated (RAM), out of breath (CPU), hungry (disk), bored (idle), asleep (long idle or night), game standby. Alerts must last before they turn on, and transitions are smooth.
 - **Click it**: it jumps and a speech bubble says a sentence with the real figure. It knows the time and the day, notices when you are still up at night, suggests a break after 2 hours without one, and never repeats itself twice in a row.
 - **Phrases window** (menu → Phrases…): about 75 sentences in 18 categories, in each language, that you can add, replace, delete, reset and try on the blob, with variables such as `{heure}`, `{cpu}`, `{ram}`, `{session}`.
@@ -72,7 +72,9 @@ Release build, Windows 11, 16 logical cores, 3440 × 1440 screen, medium size, o
 | Happy or bored, large size, with 3D lighting (11 December 2026) | 20 | 0.25 % | 10.3 MB | 23.2 MB |
 | Version 0.3.0, medium size, at rest (11 December 2026) | 20 | 0.27 % | 9.6 MB | 22.8 MB |
 
-The design budget is under 1 % CPU and at most 60 MB of RAM. Worst case (large size, 150 % display scale, 30 frames/s) is estimated just under 1 % (5.1 ms per frame × 30 / 1000 / 16 cores); this is an estimate, not a measurement.
+These figures were measured with version 0.3.0 and its smooth blob. The Spectre draws fewer frames (4 asleep, 6 happy or bored, 10 out of breath) and each frame is faster (about 2.2 ms instead of 5.4 ms at 330 px), so they are an upper bound until they are measured again.
+
+The design budget is under 1 % CPU and at most 60 MB of RAM. Worst case for the Spectre (large size, 150 % display scale, 10 frames/s) is estimated well under 1 % (2.2 ms per frame × 10 / 1000 / 16 cores ≈ 0.14 %); this is an estimate, not a measurement.
 
 ## Build from source
 

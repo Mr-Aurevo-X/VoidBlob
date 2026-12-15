@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The blob is now the Spectre, a pixel-art ghost from the Void, in its window, in the notification area and as the app icon. All seven moods stay: smile, rosy cheeks, red with a sweat drop, sad eyebrows, half-closed eyes, « z z z ».
+- Fewer frames per second (6 instead of 20, 10 when it is out of breath) and a faster drawing: lighter on the CPU.
+
 ## 0.3.0
 
 - License changed to GPL-3.0-or-later. Version 0.2.0 and earlier stay under the PolyForm Noncommercial License 1.0.0.
