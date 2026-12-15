@@ -24,6 +24,7 @@ mod phrases;
 mod position;
 mod question;
 mod scene;
+mod spectre;
 mod textes;
 mod visibilite;
 
