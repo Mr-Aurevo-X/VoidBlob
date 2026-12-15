@@ -1,6 +1,6 @@
 [package]
 name = "voidblob"
-version = "0.3.0"
+version = "0.4.0"
 description = "VoidBlob, a desktop pet for Windows that reacts to the real state of the computer"
 authors = ["Mr-Aurevo-X"]
 license = "GPL-3.0-or-later"
