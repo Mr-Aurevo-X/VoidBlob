@@ -5,13 +5,14 @@
 
 use ab_glyph::{point, Font, FontVec, PxScale, ScaleFont};
 use tiny_skia::{
-    Color, FillRule, GradientStop, LineCap, LineJoin, Mask, Paint, Path, PathBuilder, Pixmap, PixmapPaint, Point,
-    PremultipliedColorU8, RadialGradient, Rect, SpreadMode, Stroke, Transform,
+    Color, FillRule, FilterQuality, GradientStop, LineCap, LineJoin, Mask, Paint, Path, PathBuilder, Pixmap,
+    PixmapPaint, Point, PremultipliedColorU8, RadialGradient, Rect, SpreadMode, Stroke, Transform,
 };
 
-use crate::couleur::{hex, Rvb, NUIT, ROUGE};
+use crate::couleur::{hex, melanger, Rvb, BLANC, NUIT, ROUGE};
 use crate::eclairage::{eclairer, normale_dome_h, Matiere};
 use crate::scene::{Scene, CX, CY};
+use crate::spectre::{grille, poser, Case, Pose, CASES_FENETRE, COLONNES, LIGNES};
 
 fn couleur(c: Rvb, a: f32) -> Color {
     Color::from_rgba(c.0, c.1, c.2, a.clamp(0.0, 1.0)).unwrap_or(Color::TRANSPARENT)
@@ -238,6 +239,88 @@ fn remplir_corps_eclaire(px: &mut Pixmap, s: &Scene, corps: &Path, tr: Transform
     }
 }
 
+/// Couleur d'une case du Spectre, d'après sa couleur de base.
+fn teinte(c: Case, couleur: Rvb) -> Option<Rvb> {
+    Some(match c {
+        Case::Vide => return None,
+        Case::Contour => melanger(couleur, NUIT, 0.75),
+        Case::Fonce => melanger(couleur, NUIT, 0.35),
+        Case::Corps => couleur,
+        Case::Clair => melanger(couleur, BLANC, 0.4),
+        Case::Reflet | Case::Sueur => melanger(couleur, BLANC, 0.85),
+        Case::Nuit => NUIT,
+        Case::Joue => JOUE,
+    })
+}
+
+const JOUE: Rvb = hex(0xe86b7a);
+
+/// Peint la grille du Spectre, une case = un carré plein de `c` pixels, coin haut gauche en (ox, oy).
+/// Les cases ne se chevauchent pas : un corps translucide ne laisse rien voir au travers.
+fn peindre_grille(px: &mut Pixmap, p: &Pose, ox: i32, oy: i32, c: i32) {
+    let g = grille(p);
+    for y in 0..LIGNES {
+        for x in 0..COLONNES {
+            let Some(rvb) = teinte(g.case(x, y), p.couleur) else { continue };
+            if let Some(r) = Rect::from_xywh((ox + x * c) as f32, (oy + y * c) as f32, c as f32, c as f32) {
+                let mut pinceau = pinceau(rvb, p.opacite);
+                pinceau.anti_alias = false;
+                px.fill_rect(r, &pinceau, Transform::identity(), None);
+            }
+        }
+    }
+}
+
+/// Dessine le Spectre dans `cadre`, dans un carré de côté `cote` pixels dont le coin haut gauche est (x0, y0).
+pub fn dessiner_spectre(cadre: &mut Pixmap, p: &Pose, x0: f32, y0: f32, cote: f32) {
+    let c = ((cote / CASES_FENETRE) * p.echelle).floor().max(1.0) as i32;
+    let ox = (x0 + cote / 2.0).round() as i32 - COLONNES * c / 2 + p.dx * c;
+    // Bas du Spectre à 86 % du côté, comme l'ancien blob : la bulle placée dessous commence à 90 %.
+    // Un saut ou un flottement ne le fait jamais sortir par le haut.
+    let oy = ((y0 + cote * 0.86).round() as i32 - LIGNES * c + p.dy * c).max(y0.round() as i32 + 1);
+
+    // Halo : un dégradé radial qui s'éteint avant le bord de la fenêtre.
+    if p.halo >= 0.005 {
+        let (hx, hy) = ((ox + COLONNES * c / 2) as f32, (oy + LIGNES * c / 2) as f32);
+        let bord = (hx - x0).min(x0 + cote - hx).min(hy - y0).min(y0 + cote - hy) - 1.0;
+        let rayon = (0.62 * (COLONNES * c) as f32).min(bord);
+        let stops = vec![
+            GradientStop::new(0.0, couleur(p.couleur, 0.35 * p.halo)),
+            GradientStop::new(1.0, couleur(p.couleur, 0.0)),
+        ];
+        let centre = Point::from_xy(hx, hy);
+        if rayon > 1.0 {
+            if let (Some(shader), Some(cercle)) = (
+                RadialGradient::new(centre, centre, rayon, stops, SpreadMode::Pad, Transform::identity()),
+                PathBuilder::from_circle(hx, hy, rayon),
+            ) {
+                let pinceau = Paint { shader, anti_alias: true, ..Paint::default() };
+                cadre.fill_path(&cercle, &pinceau, FillRule::Winding, Transform::identity(), None);
+            }
+        }
+    }
+
+    peindre_grille(cadre, p, ox, oy, c);
+
+    // « z » : un Z de 3 × 3 demi-cases, qui monte et s'efface.
+    let d = (c / 2).max(1);
+    let clair = teinte(Case::Clair, p.couleur).unwrap_or(p.couleur);
+    for z in &p.zzz {
+        if z.opacite < 0.01 {
+            continue;
+        }
+        let mut pinceau = pinceau(clair, z.opacite);
+        pinceau.anti_alias = false;
+        for (i, j) in [(0, 0), (1, 0), (2, 0), (1, 1), (0, 2), (1, 2), (2, 2)] {
+            if let Some(r) =
+                Rect::from_xywh((ox + z.x * c + i * d) as f32, (oy + z.y * c + j * d) as f32, d as f32, d as f32)
+            {
+                cadre.fill_rect(r, &pinceau, Transform::identity(), None);
+            }
+        }
+    }
+}
+
 /// Où poser la bulle dans la fenêtre agrandie, en pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlanBulle {
@@ -417,20 +500,20 @@ pub fn charger_police() -> Option<FontVec> {
         .find_map(|nom| std::fs::read(base.join(nom)).ok().and_then(|o| FontVec::try_from_vec(o).ok()))
 }
 
-/// Image carrée du blob content, sans halo, pour l'icône de la zone de notification.
+/// Image carrée du Spectre content, sans halo, pour l'icône de la zone de notification.
+/// Peint à 1 pixel par case puis agrandi sans lissage : à 16 ou 32 px, une case entière par pixel ne remplirait pas l'icône.
 pub fn dessiner_icone(n: u32) -> Option<Pixmap> {
     use crate::apparence::apparence;
     use crate::humeur::Humeur;
-    let mut a = apparence(Humeur::Content);
-    a.eclat = 0.0;
-    a.ondulation = 0.03;
-    let s = crate::scene::calculer_scene(&a, 0.8, 0.0, 0.0);
+    let mut p = poser(&apparence(Humeur::Content), 0.8, 0.0, 0.0);
+    (p.halo, p.dx, p.dy) = (0.0, 0, 0);
+    let cote = COLONNES as u32;
+    let mut petit = Pixmap::new(cote, cote)?;
+    peindre_grille(&mut petit, &p, 0, (COLONNES - LIGNES) / 2, 1);
     let mut px = Pixmap::new(n, n)?;
-    let mut calque = Pixmap::new(n, n)?;
-    // Le corps (rayon 28 sur 100) doit remplir l'icône.
-    let cote = n as f32 * 100.0 / (60.0 * Style::VOID_GLOW.taille);
-    let k = cote / 100.0;
-    dessiner_blob(&mut px, &mut calque, &s, n as f32 / 2.0 - CX * k, n as f32 / 2.0 - CY * k, cote);
+    let k = n as f32 / cote as f32;
+    let peinture = PixmapPaint { quality: FilterQuality::Nearest, ..PixmapPaint::default() };
+    px.draw_pixmap(0, 0, petit.as_ref(), &peinture, Transform::from_scale(k, k), None);
     Some(px)
 }
 
@@ -438,9 +521,8 @@ pub fn dessiner_icone(n: u32) -> Option<Pixmap> {
 mod tests {
     use super::*;
     use crate::apparence::apparence;
-    use crate::eclairage::normale_dome;
     use crate::humeur::Humeur;
-    use crate::scene::calculer_scene;
+    use crate::spectre::{poser, CASES_FENETRE};
 
     #[test]
     fn la_coupure_respecte_la_largeur_et_les_insecables() {
@@ -457,37 +539,6 @@ mod tests {
     }
 
     #[test]
-    fn chaque_humeur_se_dessine_et_les_coins_restent_transparents() {
-        for h in Humeur::TOUTES {
-            let mut px = Pixmap::new(160, 160).unwrap();
-            let mut calque = Pixmap::new(160, 160).unwrap();
-            dessiner_blob(&mut px, &mut calque, &calculer_scene(&apparence(h), 2.0, 0.0, 0.0), 0.0, 0.0, 160.0);
-            if h != Humeur::VeilleJeu {
-                assert!(opaques(&px) > 3000, "{h:?} : corps trop petit");
-            }
-            for (x, y) in [(0, 0), (159, 0)] {
-                assert_eq!(px.pixel(x, y).unwrap().alpha(), 0, "{h:?} : coin ({x}, {y}) non transparent");
-            }
-        }
-    }
-
-    #[test]
-    fn en_veille_de_jeu_le_blob_est_pale() {
-        let mut px = Pixmap::new(160, 160).unwrap();
-        let mut calque = Pixmap::new(160, 160).unwrap();
-        let s = calculer_scene(&apparence(Humeur::VeilleJeu), 2.0, 0.0, 0.0);
-        dessiner_blob(&mut px, &mut calque, &s, 0.0, 0.0, 160.0);
-        let centre = px.pixel(80, 86).unwrap();
-        assert!(centre.alpha() > 40 && centre.alpha() < 120, "alpha {}", centre.alpha());
-    }
-
-    #[test]
-    fn l_icone_est_remplie_par_le_blob() {
-        let px = dessiner_icone(32).unwrap();
-        assert!(opaques(&px) > 32 * 32 / 2);
-    }
-
-    #[test]
     fn la_bulle_se_dessine_avec_du_texte() {
         let Some(police) = charger_police() else { return };
         let plan =
@@ -499,230 +550,96 @@ mod tests {
         assert_eq!(px.pixel(125, 243).unwrap().alpha(), 0, "le bas de la fenêtre (le blob) reste libre");
     }
 
-    /// Scène de référence des tests d'éclairage, sans reflets dans les yeux (ils seraient blancs).
-    fn scene_eclairage() -> Scene {
-        let mut s = calculer_scene(&apparence(Humeur::Content), 1.0, 0.0, 0.0);
-        s.reflets = 0.0;
-        s
+    fn rendre(h: Humeur, cote: u32, sursaut: f32, halo: bool) -> Pixmap {
+        let mut p = poser(&apparence(h), 2.0, 0.0, sursaut);
+        if !halo {
+            p.halo = 0.0;
+        }
+        let mut px = Pixmap::new(cote, cote).unwrap();
+        dessiner_spectre(&mut px, &p, 0.0, 0.0, cote as f32);
+        px
     }
 
-    /// Dessine `s` dans un carré de 200 px et rend l'image et le centre du corps en pixels.
-    fn rendre_200(s: &Scene) -> (Pixmap, f32, f32) {
-        let mut px = Pixmap::new(200, 200).unwrap();
-        let mut calque = Pixmap::new(200, 200).unwrap();
-        dessiner_blob(&mut px, &mut calque, s, 0.0, 0.0, 200.0);
-        let k = 2.0;
-        // Suppose `forme.cx == CX` et `forme.cy == CY` : l'échelle `taille` se fait autour de (CX, CY).
-        (px, (s.forme.cx + s.decalage.x) * k, (s.forme.cy + s.decalage.y) * k)
-    }
-
-    /// Pixel opaque le plus lumineux du disque du corps, yeux exclus.
-    fn le_plus_clair(px: &Pixmap, s: &Scene, centre: (f32, f32)) -> (u32, u32) {
-        let k = 2.0 * Style::VOID_GLOW.taille;
-        let r = s.forme.r * k * 0.95;
-        // Un œil en pixels : boîte autour de son centre, élargie d'un pixel.
-        let dans_un_oeil = |x: f32, y: f32| {
-            s.yeux.iter().any(|o| {
-                let (ox, oy) = (centre.0 + (o.cx - s.forme.cx) * k, centre.1 + (o.cy - s.forme.cy) * k);
-                (x - ox).abs() <= o.rx * k + 1.0 && (y - oy).abs() <= o.ry * k + 1.0
-            })
-        };
-        let mut meilleur = (0u32, 0u32, -1.0f32);
-        for y in 0..px.height() {
-            for x in 0..px.width() {
-                let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
-                let p = px.pixel(x, y).unwrap();
-                if p.alpha() < 255 || (fx - centre.0).hypot(fy - centre.1) > r || dans_un_oeil(fx, fy) {
-                    continue;
-                }
-                let l = 0.2126 * p.red() as f32 + 0.7152 * p.green() as f32 + 0.0722 * p.blue() as f32;
-                if l > meilleur.2 {
-                    meilleur = (x, y, l);
-                }
+    #[test]
+    fn chaque_humeur_se_dessine_et_les_coins_restent_transparents() {
+        for h in Humeur::TOUTES {
+            let px = rendre(h, 160, 0.0, true);
+            if h != Humeur::VeilleJeu {
+                assert!(opaques(&px) > 3000, "{h:?} : corps trop petit");
             }
-        }
-        assert!(meilleur.2 >= 0.0, "aucun pixel de corps trouvé");
-        (meilleur.0, meilleur.1)
-    }
-
-    #[test]
-    fn le_point_le_plus_clair_est_en_haut_a_gauche_du_corps() {
-        let s = scene_eclairage();
-        let (px, cx, cy) = rendre_200(&s);
-        let (x, y) = le_plus_clair(&px, &s, (cx, cy));
-        assert!((x as f32) < cx && (y as f32) < cy, "maximum en ({x}, {y}), centre ({cx}, {cy})");
-    }
-
-    #[test]
-    fn hors_du_chemin_tout_reste_transparent_sauf_le_halo() {
-        let mut s = scene_eclairage();
-        s.halo_opacite = 0.0;
-        let (px, cx, cy) = rendre_200(&s);
-        let r = s.forme.r * 2.0 * Style::VOID_GLOW.taille;
-        let loin = ((cx + 1.3 * r) as u32, cy as u32);
-        for (x, y) in [(0, 0), (199, 0), (0, 199), (199, 199), loin] {
-            assert_eq!(px.pixel(x, y).unwrap().alpha(), 0, "({x}, {y}) non transparent");
-        }
-    }
-
-    #[test]
-    fn le_reflet_suit_le_decalage() {
-        let s = scene_eclairage();
-        let (px, cx, cy) = rendre_200(&s);
-        let (x0, _) = le_plus_clair(&px, &s, (cx, cy));
-        let mut s2 = s.clone();
-        s2.decalage.x += 8.0;
-        let (px2, cx2, cy2) = rendre_200(&s2);
-        let (x1, _) = le_plus_clair(&px2, &s2, (cx2, cy2));
-        let ecart = x1 as f32 - x0 as f32;
-        assert!((ecart - 16.0).abs() <= 2.0, "décalage de {ecart} px au lieu de 16");
-    }
-
-    fn luminance(c: Rvb) -> f32 {
-        255.0 * (0.2126 * c.0 + 0.7152 * c.1 + 0.0722 * c.2)
-    }
-
-    #[test]
-    fn chaque_pixel_du_corps_recoit_l_eclairage_de_son_point() {
-        let mut s = scene_eclairage();
-        s.halo_opacite = 0.0;
-        s.joues_opacite = 0.0;
-        s.decalage.x += 8.0;
-        let (px, cx, cy) = rendre_200(&s);
-        let (k, t) = (2.0, Style::VOID_GLOW.taille);
-        // Rayon en bas à droite, loin des yeux et de la bouche : à 0,7·r, puis près du bord (0,93·r),
-        // où la couleur change vite d'un pixel à l'autre (un demi-pixel de travers s'y voit).
-        for f in [0.7, 0.93] {
-            let d = f * s.forme.r * k * t * std::f32::consts::FRAC_1_SQRT_2;
-            let (x, y) = ((cx + d) as u32, (cy + d) as u32);
-            // Centre du pixel ramené dans le repère de la scène.
-            let dx = ((x as f32 + 0.5) / k - s.decalage.x - CX) / t;
-            let dy = ((y as f32 + 0.5) / k - s.decalage.y - CY) / t;
-            let n = normale_dome(dx, dy, s.forme.rayon_a(dy.atan2(dx)));
-            let attendu = eclairer(n, s.couleur, s.couleur_claire, &Style::VOID_GLOW.matiere);
-            let p = px.pixel(x, y).unwrap();
-            assert_eq!(p.alpha(), 255, "({x}, {y}) pas entièrement couvert");
-            for (v, e) in [(p.red(), attendu.0), (p.green(), attendu.1), (p.blue(), attendu.2)] {
-                assert!((v as f32 - e * 255.0).abs() <= 2.0, "({x}, {y}) : {p:?} au lieu de {attendu:?}");
+            for (x, y) in [(0, 0), (159, 0)] {
+                assert_eq!(px.pixel(x, y).unwrap().alpha(), 0, "{h:?} : coin ({x}, {y}) non transparent");
             }
         }
     }
 
     #[test]
-    fn le_pixel_le_plus_clair_atteint_le_pic_du_reflet() {
-        let s = scene_eclairage();
-        let (px, cx, cy) = rendre_200(&s);
-        let (x, y) = le_plus_clair(&px, &s, (cx, cy));
-        let p = px.pixel(x, y).unwrap();
-        let obtenu = luminance(Rvb(p.red() as f32 / 255.0, p.green() as f32 / 255.0, p.blue() as f32 / 255.0));
-        // Pic attendu : maximum de l'éclairage sur toutes les normales du dôme (grille fine).
-        let mut pic = 0.0f32;
-        for i in -100..=100 {
-            for j in -100..=100 {
-                let (dx, dy) = (i as f32 / 100.0, j as f32 / 100.0);
-                if dx.hypot(dy) <= 1.0 {
-                    let c = eclairer(normale_dome(dx, dy, 1.0), s.couleur, s.couleur_claire, &Style::VOID_GLOW.matiere);
-                    pic = pic.max(luminance(c));
+    fn rien_ne_sort_de_la_fenetre() {
+        for h in Humeur::TOUTES {
+            for s in [0.0, 0.5, 1.0] {
+                let px = rendre(h, 160, s, false);
+                for i in 0..160 {
+                    for (x, y) in [(i, 0), (i, 159), (0, i), (159, i)] {
+                        assert_eq!(px.pixel(x, y).unwrap().alpha(), 0, "{h:?} saut {s} ({x},{y})");
+                    }
                 }
             }
         }
-        assert!(obtenu >= pic - 4.0, "pixel le plus clair {obtenu}, pic attendu {pic}");
     }
 
     #[test]
-    fn le_style_porte_une_matiere() {
-        let m = Style::VOID_GLOW.matiere;
-        assert_eq!(m, Matiere { speculaire: 0.85, bord: 0.85, noyau: 0.9 });
+    fn la_bulle_du_dessous_reste_libre() {
+        // La bulle placée sous le blob commence à 90 % du côté (`dessiner_bulle`).
+        for h in Humeur::TOUTES {
+            let px = rendre(h, 160, 0.0, false);
+            for y in 144..160 {
+                for x in 0..160 {
+                    assert_eq!(px.pixel(x, y).unwrap().alpha(), 0, "{h:?} ({x},{y})");
+                }
+            }
+        }
     }
 
-    /// Durée d'un rendu du blob à 330 px : `cargo test --release chrono_blob -- --ignored --nocapture`.
+    #[test]
+    fn les_cases_sont_nettes() {
+        // Côté 173 : pas un multiple de 24.
+        let px = rendre(Humeur::Content, 173, 0.0, false);
+        let alphas: std::collections::HashSet<u8> = px.pixels().iter().map(|p| p.alpha()).collect();
+        assert!(alphas.iter().all(|a| *a == 0 || *a == 255), "{alphas:?}");
+    }
+
+    #[test]
+    fn petite_fenetre_cases_d_au_moins_3_px() {
+        let p = poser(&apparence(Humeur::Affame), 2.0, 0.0, 0.0);
+        assert!(((112.0 / CASES_FENETRE) * p.echelle).floor() >= 3.0);
+        assert!(opaques(&rendre(Humeur::Affame, 112, 0.0, false)) > 1000);
+    }
+
+    #[test]
+    fn translucide_une_seule_couche() {
+        let px = rendre(Humeur::VeilleJeu, 160, 0.0, false);
+        let alphas: std::collections::HashSet<u8> = px.pixels().iter().map(|p| p.alpha()).filter(|a| *a > 0).collect();
+        assert_eq!(alphas.len(), 1, "{alphas:?}");
+    }
+
+    #[test]
+    fn l_icone_est_remplie_par_le_spectre() {
+        assert!(opaques(&dessiner_icone(32).unwrap()) > 32 * 32 / 3);
+    }
+
+    /// Durée d'un rendu du Spectre à 330 px : `cargo test --release chrono_blob -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn chrono_blob() {
-        let s = calculer_scene(&apparence(Humeur::Content), 1.0, 0.0, 0.0);
+        let p = poser(&apparence(Humeur::Content), 1.0, 0.0, 0.0);
         let mut px = Pixmap::new(330, 330).unwrap();
-        let mut calque = Pixmap::new(330, 330).unwrap();
         let n = 300;
         let debut = std::time::Instant::now();
         for _ in 0..n {
             px.fill(Color::TRANSPARENT);
-            dessiner_blob(&mut px, &mut calque, &s, 0.0, 0.0, 330.0);
+            dessiner_spectre(&mut px, &p, 0.0, 0.0, 330.0);
         }
-        println!("dessiner_blob 330 px : {:.3} ms", debut.elapsed().as_secs_f64() * 1000.0 / n as f64);
-    }
-
-    /// Planche de variantes d'allure : `cargo test variantes -- --ignored`, écrit `target/variantes.bmp`.
-    #[test]
-    #[ignore]
-    fn variantes() {
-        let styles = [
-            (
-                "A",
-                Style {
-                    taille: 1.0,
-                    halo: 1.0,
-                    halo_rayon: 1.0,
-                    matiere: Matiere { speculaire: 0.0, bord: 0.0, noyau: 0.0 },
-                },
-            ),
-            (
-                "B",
-                Style {
-                    taille: 1.15,
-                    halo: 1.3,
-                    halo_rayon: 1.0,
-                    matiere: Matiere { speculaire: 0.5, bord: 0.5, noyau: 0.5 },
-                },
-            ),
-            ("C", Style::VOID_GLOW),
-        ];
-        let humeurs = [Humeur::Content, Humeur::Essouffle, Humeur::Gonfle];
-        let c = 160u32;
-        let fonds = [Color::from_rgba8(22, 24, 30, 255), Color::from_rgba8(150, 160, 170, 255)];
-        let mut planche = Pixmap::new(c * 6, c * 3).unwrap();
-        for (ligne, (_, st)) in styles.iter().enumerate() {
-            for (f, fond) in fonds.iter().enumerate() {
-                for (i, h) in humeurs.iter().enumerate() {
-                    let (x, y) = (((f * 3 + i) as u32 * c) as i32, (ligne as u32 * c) as i32);
-                    let mut px = Pixmap::new(c, c).unwrap();
-                    px.fill(*fond);
-                    let mut blob = Pixmap::new(c, c).unwrap();
-                    let mut calque = Pixmap::new(c, c).unwrap();
-                    dessiner_blob_style(
-                        &mut blob,
-                        &mut calque,
-                        &calculer_scene(&apparence(*h), 10.1, 0.0, 0.0),
-                        0.0,
-                        0.0,
-                        c as f32,
-                        st,
-                    );
-                    px.draw_pixmap(0, 0, blob.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
-                    planche.draw_pixmap(x, y, px.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
-                }
-            }
-        }
-        ecrire_bmp(&planche, "variantes.bmp");
-    }
-
-    fn ecrire_bmp(planche: &Pixmap, nom: &str) {
-        let (w, h) = (planche.width(), planche.height());
-        let mut o: Vec<u8> = b"BM".to_vec();
-        for v in [54 + w * h * 4, 0, 54, 40, w, h] {
-            o.extend(v.to_le_bytes());
-        }
-        o.extend(1u16.to_le_bytes());
-        o.extend(32u16.to_le_bytes());
-        for v in [0u32, w * h * 4, 2835, 2835, 0, 0] {
-            o.extend(v.to_le_bytes());
-        }
-        for y in (0..h).rev() {
-            for x in 0..w {
-                let p = planche.pixel(x, y).unwrap();
-                o.extend([p.blue(), p.green(), p.red(), 255]);
-            }
-        }
-        std::fs::write(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join(nom), o).unwrap();
+        println!("dessiner_spectre 330 px : {:.3} ms", debut.elapsed().as_secs_f64() * 1000.0 / n as f64);
     }
 
     /// Planche de contrôle visuel : `cargo test apercu -- --ignored`, écrit `target/apercu.bmp`.
@@ -732,17 +649,16 @@ mod tests {
         let (c, n) = (160u32, Humeur::TOUTES.len() as u32);
         let mut planche = Pixmap::new(c * n, c + 250).unwrap();
         planche.fill(Color::from_rgba8(40, 44, 52, 255));
-        let poser = |planche: &mut Pixmap, x: i32, y: i32, px: &Pixmap| {
+        let coller = |planche: &mut Pixmap, x: i32, y: i32, px: &Pixmap| {
             planche.draw_pixmap(x, y, px.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
         };
         let blob = |h: Humeur| {
             let mut px = Pixmap::new(c, c).unwrap();
-            let mut calque = Pixmap::new(c, c).unwrap();
-            dessiner_blob(&mut px, &mut calque, &calculer_scene(&apparence(h), 10.1, 0.0, 0.0), 0.0, 0.0, c as f32);
+            dessiner_spectre(&mut px, &poser(&apparence(h), 10.1, 0.0, 0.0), 0.0, 0.0, c as f32);
             px
         };
         for (i, h) in Humeur::TOUTES.iter().enumerate() {
-            poser(&mut planche, (i as u32 * c) as i32, 0, &blob(*h));
+            coller(&mut planche, (i as u32 * c) as i32, 0, &blob(*h));
         }
         if let Some(police) = charger_police() {
             for (j, en_bas) in [false, true].into_iter().enumerate() {
@@ -751,11 +667,11 @@ mod tests {
                 let texte = "Ça fait 7\u{a0}min que tu ne bouges plus… je compte les pixels.";
                 let b = dessiner_bulle(&police, texte, &plan).unwrap();
                 let x0 = 20 + j as i32 * 300;
-                poser(&mut planche, x0, c as i32, &b);
-                poser(&mut planche, x0 + 45, c as i32 + blob_y as i32, &blob(Humeur::Content));
+                coller(&mut planche, x0, c as i32, &b);
+                coller(&mut planche, x0 + 45, c as i32 + blob_y as i32, &blob(Humeur::Content));
             }
         }
-        poser(&mut planche, 640, c as i32 + 20, &dessiner_icone(32).unwrap());
+        coller(&mut planche, 640, c as i32 + 20, &dessiner_icone(32).unwrap());
         // BMP 32 bits, lignes de bas en haut, BVRA.
         let (w, h) = (planche.width(), planche.height());
         let mut o: Vec<u8> = b"BM".to_vec();

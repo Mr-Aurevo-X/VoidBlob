@@ -44,7 +44,8 @@ use crate::mesure::Partage;
 use crate::notification::{self, texte};
 use crate::phrases;
 use crate::position::{self, Rect};
-use crate::scene::{calculer_scene, fermeture_clignement};
+use crate::scene::fermeture_clignement;
+use crate::spectre::poser;
 use crate::visibilite::visible_voulue;
 
 /// Message posté par le thread de mesure : `wParam` = rang de la nouvelle humeur.
@@ -162,7 +163,6 @@ struct App {
     fenetre: Rect,
     surface: Option<Surface>,
     cadre: Option<Pixmap>,
-    calque: Option<Pixmap>,
     humeur: Humeur,
     apparence: Apparence,
     t0: Instant,
@@ -257,7 +257,6 @@ impl App {
         let (w, h) = (self.fenetre.w.max(1) as u32, self.fenetre.h.max(1) as u32);
         if self.cadre.as_ref().is_none_or(|c| c.width() != w || c.height() != h) {
             self.cadre = Pixmap::new(w, h);
-            self.calque = Pixmap::new(w, h);
             self.surface = Surface::new(w, h);
         }
         let t = self.t();
@@ -274,9 +273,9 @@ impl App {
         }
         let sursaut = 1.0 - ((t - self.debut_sursaut) / DUREE_SURSAUT);
         let sursaut = if (0.0..1.0).contains(&(t - self.debut_sursaut)) { sursaut.clamp(0.0, 1.0) } else { 0.0 };
-        let scene = calculer_scene(&a, t, fermeture_clignement(t, self.debut_clignement), sursaut);
+        let pose = poser(&a, t, fermeture_clignement(t, self.debut_clignement), sursaut);
 
-        let (Some(cadre), Some(calque), Some(surface)) = (&mut self.cadre, &mut self.calque, &mut self.surface) else {
+        let (Some(cadre), Some(surface)) = (&mut self.cadre, &mut self.surface) else {
             return;
         };
         cadre.fill(Color::TRANSPARENT);
@@ -285,7 +284,7 @@ impl App {
             cadre.draw_pixmap(0, 0, b.image.as_ref(), &p, Transform::identity(), None);
         }
         let (bx, by) = ((self.blob.x - self.fenetre.x) as f32, (self.blob.y - self.fenetre.y) as f32);
-        dessin::dessiner_blob(cadre, calque, &scene, bx, by, self.blob.w as f32);
+        dessin::dessiner_spectre(cadre, &pose, bx, by, self.blob.w as f32);
         surface.copier(cadre);
 
         let pos = POINT { x: self.fenetre.x, y: self.fenetre.y };
@@ -720,7 +719,6 @@ pub fn lancer(dossier: PathBuf, partage: Partage, demarrer_mesures: impl FnOnce(
             fenetre: Rect { x: 0, y: 0, w: 1, h: 1 },
             surface: None,
             cadre: None,
-            calque: None,
             humeur: Humeur::Content,
             apparence: apparence(Humeur::Content),
             t0: Instant::now(),

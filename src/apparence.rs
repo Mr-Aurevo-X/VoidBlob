@@ -184,13 +184,14 @@ pub fn apparence(h: Humeur) -> Apparence {
     }
 }
 
-/// Images par seconde selon l'humeur : jamais plus de 30, moins quand le blob est calme, 0 en veille de jeu.
+/// Images par seconde selon l'humeur : le pixel art n'en demande pas plus de 10 (ourlet rapide quand il
+/// s'essouffle), moins quand il est calme, 0 en veille de jeu.
 pub fn ips(h: Humeur) -> u32 {
     match h {
-        Humeur::Essouffle => 30,
-        Humeur::Endormi => 12,
+        Humeur::Essouffle => 10,
+        Humeur::Endormi => 4,
         Humeur::VeilleJeu => 0,
-        _ => 20,
+        _ => 6,
     }
 }
 
@@ -230,8 +231,8 @@ mod tests {
     }
 
     #[test]
-    fn jamais_plus_de_30_images_par_seconde_et_rien_en_jeu() {
-        assert!(Humeur::TOUTES.iter().all(|h| ips(*h) <= 30));
+    fn jamais_plus_de_10_images_par_seconde_et_rien_en_jeu() {
+        assert!(Humeur::TOUTES.iter().all(|h| ips(*h) <= 10));
         assert_eq!(ips(Humeur::VeilleJeu), 0);
     }
 
