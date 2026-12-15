@@ -44,7 +44,7 @@ use crate::mesure::Partage;
 use crate::notification::{self, texte};
 use crate::phrases;
 use crate::position::{self, Rect};
-use crate::spectre::{fermeture_clignement, poser};
+use crate::spectre::{debut_clignement, fermeture_clignement, poser};
 use crate::visibilite::visible_voulue;
 
 /// Message posté par le thread de mesure : `wParam` = rang de la nouvelle humeur.
@@ -265,7 +265,7 @@ impl App {
         let a = self.apparence;
 
         if a.cligne > 0.5 && t >= self.prochain_clignement {
-            self.debut_clignement = t;
+            self.debut_clignement = debut_clignement(t);
             // Parfois un double clignement, sinon une pause de 2,5 à 6,5 s.
             let r = self.alea.suivant();
             self.prochain_clignement = t + if r < 0.15 { 0.3 } else { 2.5 + 4.0 * self.alea.suivant() };

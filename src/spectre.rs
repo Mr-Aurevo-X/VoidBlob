@@ -33,6 +33,9 @@ const CORPS: [&str; 10] = [
 /// Ourlet : deux images de deux lignes, en alternance.
 const OURLET: [[&str; 2]; 2] = [[".##.###.###.###.", ".#...#...#...#.."], [".###.###.###.##.", "..#...#...#...#."]];
 
+/// Durée d'un clignement, en secondes.
+const DUREE_CLIGNEMENT: f32 = 0.16;
+
 /// Ligne des yeux, en coordonnées du masque.
 const EY: i32 = 4;
 
@@ -98,13 +101,18 @@ pub struct Pose {
 
 /// Fermeture des paupières pendant un clignement (0 ouvert → 1 fermé → 0), durée en secondes.
 pub fn fermeture_clignement(t: f32, debut: f32) -> f32 {
-    const DUREE: f32 = 0.16;
-    let q = (t - debut) / DUREE;
+    let q = (t - debut) / DUREE_CLIGNEMENT;
     if q <= 0.0 || q >= 1.0 {
         0.0
     } else {
         1.0 - (2.0 * q - 1.0).abs()
     }
+}
+
+/// Début à donner à un clignement lancé à l'image de l'instant `t` : cette image tombe au milieu du
+/// clignement (yeux fermés), sinon à 6 images/s aucune image ne tomberait dans ses 0,16 s.
+pub fn debut_clignement(t: f32) -> f32 {
+    t - DUREE_CLIGNEMENT / 2.0
 }
 
 /// Intensité du bâillement (0 à 1), un bâillement d'environ 2 s toutes les 11 s.
@@ -244,7 +252,13 @@ pub fn grille(p: &Pose) -> Grille {
                 g.visage(x, y, Case::Nuit);
             }
         }
-        Yeux::MiClos | Yeux::Fermes => {
+        Yeux::MiClos => {
+            // Paupière lourde en haut, pupille dessous.
+            for (x, y) in [(4 + r, EY), (5 + r, EY), (5 + r, EY + 1), (10 + r, EY), (11 + r, EY), (10 + r, EY + 1)] {
+                g.visage(x, y, Case::Nuit);
+            }
+        }
+        Yeux::Fermes => {
             for x in [4 + r, 5 + r, 10 + r, 11 + r] {
                 g.visage(x, EY + 1, Case::Nuit);
             }
@@ -352,6 +366,26 @@ mod tests {
         assert_eq!(g.case(6, 5), Case::Nuit);
         assert_eq!(g.case(11, 5), Case::Nuit);
         assert_eq!(g.case(0, 0), Case::Vide);
+    }
+
+    #[test]
+    fn le_clignement_se_voit_a_la_cadence_reelle() {
+        // L'image qui lance le clignement le montre ; la suivante (6 ips) rouvre les yeux.
+        let t = 3.0;
+        let debut = debut_clignement(t);
+        assert!(proche(fermeture_clignement(t, debut), 1.0));
+        assert_eq!(poser(&apparence(Humeur::Content), t, fermeture_clignement(t, debut), 0.0).yeux, Yeux::Fermes);
+        assert_eq!(fermeture_clignement(t + 1.0 / 6.0, debut), 0.0);
+    }
+
+    #[test]
+    fn mi_clos_et_fermes_se_dessinent_differemment() {
+        let mut p = pose(Humeur::Content);
+        p.yeux = Yeux::MiClos;
+        let g1 = grille(&p);
+        p.yeux = Yeux::Fermes;
+        let g2 = grille(&p);
+        assert!((0..LIGNES).any(|y| (0..COLONNES).any(|x| g1.case(x, y) != g2.case(x, y))));
     }
 
     #[test]

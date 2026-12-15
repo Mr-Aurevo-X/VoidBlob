@@ -64,8 +64,9 @@ pub fn dessiner_spectre(cadre: &mut Pixmap, p: &Pose, x0: f32, y0: f32, cote: f3
     let c = ((cote / CASES_FENETRE) * p.echelle).floor().max(1.0) as i32;
     let ox = (x0 + cote / 2.0).round() as i32 - COLONNES * c / 2 + p.dx * c;
     // Bas du Spectre à 86 % du côté, comme l'ancien blob : la bulle placée dessous commence à 90 %.
-    // Un saut ou un flottement ne le fait jamais sortir par le haut.
-    let oy = ((y0 + cote * 0.86).round() as i32 - LIGNES * c + p.dy * c).max(y0.round() as i32 + 1);
+    // Rien ne monte au-dessus de 17 % : la bulle placée dessus finit à 12 %, plus sa queue (7 px à 96 ppp).
+    let plafond = (y0 + cote * 0.17).round() as i32;
+    let oy = ((y0 + cote * 0.86).round() as i32 - LIGNES * c + p.dy * c).max(plafond);
 
     // Halo : un dégradé radial qui s'éteint avant le bord de la fenêtre.
     if p.halo >= 0.005 {
@@ -94,7 +95,7 @@ pub fn dessiner_spectre(cadre: &mut Pixmap, p: &Pose, x0: f32, y0: f32, cote: f3
     let d = (c / 2).max(1);
     let clair = teinte(Case::Clair, p.couleur).unwrap_or(p.couleur);
     for z in &p.zzz {
-        if z.opacite < 0.01 {
+        if z.opacite < 0.01 || oy + z.y * c < plafond {
             continue;
         }
         let mut pinceau = pinceau(clair, z.opacite);
@@ -288,18 +289,19 @@ pub fn charger_police() -> Option<FontVec> {
         .find_map(|nom| std::fs::read(base.join(nom)).ok().and_then(|o| FontVec::try_from_vec(o).ok()))
 }
 
-/// Image carrée du Spectre content, sans halo, pour l'icône de la zone de notification.
-/// Peint à 1 pixel par case puis agrandi sans lissage : à 16 ou 32 px, une case entière par pixel ne remplirait pas l'icône.
+/// Image carrée du Spectre content, sans halo, pour les icônes.
+/// Peint à 1 pixel par case sur 16 × 16 (le corps fait 16 colonnes ; le contour latéral est rogné), puis
+/// agrandi sans lissage : à 16, 32, 48, 64, 96 et 128 px chaque case fait un nombre entier de pixels.
 pub fn dessiner_icone(n: u32) -> Option<Pixmap> {
     use crate::apparence::apparence;
     use crate::humeur::Humeur;
     let mut p = poser(&apparence(Humeur::Content), 0.8, 0.0, 0.0);
     (p.halo, p.dx, p.dy) = (0.0, 0, 0);
-    let cote = COLONNES as u32;
-    let mut petit = Pixmap::new(cote, cote)?;
-    peindre_grille(&mut petit, &p, 0, (COLONNES - LIGNES) / 2, 1);
+    const COTE: u32 = 16;
+    let mut petit = Pixmap::new(COTE, COTE)?;
+    peindre_grille(&mut petit, &p, -1, (COTE as i32 - LIGNES) / 2, 1);
     let mut px = Pixmap::new(n, n)?;
-    let k = n as f32 / cote as f32;
+    let k = n as f32 / COTE as f32;
     let peinture = PixmapPaint { quality: FilterQuality::Nearest, ..PixmapPaint::default() };
     px.draw_pixmap(0, 0, petit.as_ref(), &peinture, Transform::from_scale(k, k), None);
     Some(px)
@@ -383,6 +385,40 @@ mod tests {
             for y in 144..160 {
                 for x in 0..160 {
                     assert_eq!(px.pixel(x, y).unwrap().alpha(), 0, "{h:?} ({x},{y})");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn la_bulle_du_dessus_reste_libre() {
+        // La bulle placée au-dessus finit à 12 % du côté, plus une queue de 7 px (à 96 ppp).
+        for h in Humeur::TOUTES {
+            for s in [0.0, 0.5] {
+                for t in [0.5, 2.0, 5.3] {
+                    let mut p = poser(&apparence(h), t, 0.0, s);
+                    p.halo = 0.0;
+                    let mut px = Pixmap::new(160, 160).unwrap();
+                    dessiner_spectre(&mut px, &p, 0.0, 0.0, 160.0);
+                    for y in 0..27 {
+                        for x in 0..160 {
+                            assert_eq!(px.pixel(x, y).unwrap().alpha(), 0, "{h:?} saut {s} t {t} ({x},{y})");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn l_icone_a_des_pixels_reguliers() {
+        // À 32 px, chaque case du sprite doit faire exactement 2 × 2 pixels.
+        let px = dessiner_icone(32).unwrap();
+        for j in 0..16 {
+            for i in 0..16 {
+                let a = px.pixel(2 * i, 2 * j).unwrap();
+                for (x, y) in [(2 * i + 1, 2 * j), (2 * i, 2 * j + 1), (2 * i + 1, 2 * j + 1)] {
+                    assert_eq!(px.pixel(x, y).unwrap(), a, "case ({i},{j})");
                 }
             }
         }
