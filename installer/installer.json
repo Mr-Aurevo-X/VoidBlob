@@ -6,7 +6,7 @@
   "source": "target/release/voidblob.exe",
   "icon": "assets/voidblob.ico",
   "privileges": "lowest",
-  "publisher": "Mr-Aurevo-X",
+  "publisher": "Mr-Aurevo",
   "url": "https://github.com/Mr-Aurevo-X/VoidBlob",
   "extraFiles": ["LICENSE", "NOTICE", "TRADEMARK.md", "THIRD_PARTY_NOTICES.md"],
   "licenseFile": "LICENSE",

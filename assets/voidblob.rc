@@ -15,11 +15,11 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Mr-Aurevo-X"
+      VALUE "CompanyName", "Mr-Aurevo"
       VALUE "FileDescription", "VoidBlob - desktop pet"
       VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "voidblob"
-      VALUE "LegalCopyright", "Copyright (C) 2026 Mr-Aurevo-X - GPL-3.0-or-later"
+      VALUE "LegalCopyright", "Copyright (C) 2026 Mr-Aurevo - GPL-3.0-or-later"
       VALUE "OriginalFilename", "VoidBlob.exe"
       VALUE "ProductName", "VoidBlob"
       VALUE "ProductVersion", "@VERSION@"

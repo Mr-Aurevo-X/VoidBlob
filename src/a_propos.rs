@@ -21,7 +21,7 @@ const ORIGINE_BUILD: &str = "mr-aurevo-x/voidblob";
 pub fn texte_a_propos() -> String {
     format!(
         "VoidBlob {version}\n{devise}\n\n\
-         Copyright (C) 2026 Mr-Aurevo-X\n{licence}\n{garantie}\n\n{source}\n{build}\n\n{ouvrir}",
+         Copyright (C) 2026 Mr-Aurevo\n{licence}\n{garantie}\n\n{source}\n{build}\n\n{ouvrir}",
         version = env!("CARGO_PKG_VERSION"),
         devise = t("apropos.devise"),
         licence = t("apropos.licence"),
@@ -60,6 +60,7 @@ mod tests {
         assert!(en.contains("version 3 or later") && en.contains("without any warranty"));
         for t in [fr, en] {
             assert!(t.contains(env!("CARGO_PKG_VERSION")));
+            assert!(t.contains("Copyright (C) 2026 Mr-Aurevo\n"));
             assert!(t.contains("https://github.com/Mr-Aurevo-X/VoidBlob"));
             assert!(t.contains(ORIGINE_BUILD));
         }
