@@ -2,9 +2,9 @@
 
 A desktop pet for Windows: a small glowing blob that lives in a corner of the screen and reacts to the real state of your computer.
 
-> **Beta.** VoidBlob is beta software: it works, but it is still young and may have rough edges. Please report problems in [Issues](https://github.com/Mr-Aurevo-X/VoidBlob/issues).
+> **Beta.** VoidBlob is beta software: it works, but it is still young and may have rough edges. Please report problems in [Issues](https://github.com/MrAurevo/VoidBlob/issues).
 
-[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/VoidBlob?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/VoidBlob/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/MrAurevo/VoidBlob?style=flat-square&label=&color=e53935)](https://github.com/MrAurevo/VoidBlob/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange?style=flat-square)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
@@ -26,7 +26,7 @@ It swells when RAM is full, turns red when the CPU is busy, gets bored when you 
 
 ## Download
 
-Get the installer, **`VoidBlob-Setup-<version>.exe`** (English and French), from [Releases](https://github.com/Mr-Aurevo-X/VoidBlob/releases/latest). It installs for the current user in `%LOCALAPPDATA%\Programs\VoidBlob`, without administrator rights, adds a Start menu shortcut, an optional desktop shortcut, and offers to start VoidBlob when you sign in. Uninstall it from Windows Settings › Apps.
+Get the installer, **`VoidBlob-Setup-<version>.exe`** (English and French), from [Releases](https://github.com/MrAurevo/VoidBlob/releases/latest). It installs for the current user in `%LOCALAPPDATA%\Programs\VoidBlob`, without administrator rights, adds a Start menu shortcut, an optional desktop shortcut, and offers to start VoidBlob when you sign in. Uninstall it from Windows Settings › Apps.
 
 Check the download against the SHA-256 published with the release:
 
@@ -81,7 +81,7 @@ The design budget is under 1 % CPU and at most 60 MB of RAM. Worst case for the 
 Prerequisites: [Rust](https://rustup.rs) 1.92 or later with the MSVC toolchain (Visual Studio Build Tools, "Desktop development with C++"). For the installer: [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later.
 
 ```powershell
-git clone https://github.com/Mr-Aurevo-X/VoidBlob.git
+git clone https://github.com/MrAurevo/VoidBlob.git
 cd VoidBlob
 cargo build --release          # target\release\voidblob.exe
 cargo run --release            # run it
@@ -107,7 +107,7 @@ The icon (`assets/voidblob.ico`) is drawn from the blob itself and embedded with
 
 ## Support the project
 
-If VoidBlob makes you smile, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support or right; see [TERMS.md](TERMS.md).
+If VoidBlob makes you smile, you can support the author: https://mraurevo.com/#support. Donations are voluntary, not a license fee, and buy no support or right; see [TERMS.md](TERMS.md).
 
 ## Security
 
@@ -127,4 +127,4 @@ VoidBlob is provided as is, without warranty of any kind.
 
 ---
 
-https://mr-aurevo-x.github.io
+https://mraurevo.com
