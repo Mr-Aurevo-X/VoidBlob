@@ -38,7 +38,10 @@ Get-FileHash .\VoidBlob-Setup-0.3.0.exe -Algorithm SHA256
 sha256sum VoidBlob-Setup-0.3.0.exe
 ```
 
-The binaries are not Authenticode-signed, so Windows SmartScreen may warn about an unknown publisher: choose "More info" › "Run anyway", or build VoidBlob from source. The executable links the Visual C++ runtime statically, so it runs on a fresh Windows without any redistributable.
+The executable links the Visual C++ runtime statically, so it runs on a fresh Windows without any redistributable.
+
+> [!NOTE]
+> **SmartScreen or antivirus warning?** The app is not code-signed, so Windows SmartScreen may warn about an unknown publisher, and an antivirus may flag it by mistake (false positive). Check that the file comes from the [releases](https://github.com/MrAurevo/VoidBlob/releases) and that its SHA-256 matches the one published there, then choose "More info" › "Run anyway". If it does not match, do not run it. Never turn off your antivirus for it: when in doubt, build it from source.
 
 Requirements: Windows 10 or 11, 64-bit.
 
@@ -117,13 +120,18 @@ Please report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
 Issues are welcome (bugs, ideas); pull requests are not accepted. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Disclaimer
+
+> [!IMPORTANT]
+> **Provided as is, without warranty of any kind.** You use it at your own risk. To the extent permitted by law, the author is not liable for any damage or loss of data.
+>
+> **The only official downloads are the [releases of this repository](https://github.com/MrAurevo/VoidBlob/releases).** The author is not responsible for copies, modified versions or downloads offered anywhere else.
+
 ## License
 
 VoidBlob is free software under the GNU General Public License, version 3 or later: GPL-3.0-or-later, see [LICENSE](LICENSE). Third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); names and logo in [TRADEMARK.md](TRADEMARK.md).
 
 Versions 0.2.0 and earlier were released under the PolyForm Noncommercial License 1.0.0 and stay under that licence.
-
-VoidBlob is provided as is, without warranty of any kind.
 
 ---
 
