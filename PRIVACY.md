@@ -5,7 +5,7 @@ VoidBlob runs entirely on your computer.
 ## Network
 
 - VoidBlob makes **no network request**: no telemetry, no update check, no account, no analytics.
-- The only link is in **About VoidBlob** (menu → About VoidBlob…): if you answer yes, Windows opens `https://github.com/Mr-Aurevo-X/VoidBlob` in your default browser. That request is made by your browser, under GitHub's own privacy policy, and only when you click.
+- The only link is in **About VoidBlob** (menu → About VoidBlob…): if you answer yes, Windows opens `https://github.com/MrAurevo/VoidBlob` in your default browser. That request is made by your browser, under GitHub's own privacy policy, and only when you click.
 
 ## What VoidBlob reads
 

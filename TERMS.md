@@ -10,7 +10,7 @@ VoidBlob is provided **as is, without warranty** of any kind, to the extent perm
 
 ## Official builds
 
-Official builds are only published on https://github.com/Mr-Aurevo-X/VoidBlob/releases. Builds from anywhere else, including forks, are not covered by these terms or by [SECURITY.md](SECURITY.md).
+Official builds are only published on https://github.com/MrAurevo/VoidBlob/releases. Builds from anywhere else, including forks, are not covered by these terms or by [SECURITY.md](SECURITY.md).
 
 ## Donations
 

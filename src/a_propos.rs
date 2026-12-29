@@ -13,10 +13,10 @@ use crate::question;
 use crate::textes::{t, tf};
 
 /// Page du code source (obligatoire avec la GPL).
-pub const CODE_SOURCE: &str = "https://github.com/Mr-Aurevo-X/VoidBlob";
+pub const CODE_SOURCE: &str = "https://github.com/MrAurevo/VoidBlob";
 
 /// Origine de cette version, affichée telle quelle dans « À propos ».
-const ORIGINE_BUILD: &str = "mr-aurevo-x/voidblob";
+const ORIGINE_BUILD: &str = "mraurevo/voidblob";
 
 pub fn texte_a_propos() -> String {
     format!(
@@ -61,7 +61,7 @@ mod tests {
         for t in [fr, en] {
             assert!(t.contains(env!("CARGO_PKG_VERSION")));
             assert!(t.contains("Copyright (C) 2026 Mr-Aurevo\n"));
-            assert!(t.contains("https://github.com/Mr-Aurevo-X/VoidBlob"));
+            assert!(t.contains("https://github.com/MrAurevo/VoidBlob"));
             assert!(t.contains(ORIGINE_BUILD));
         }
     }
