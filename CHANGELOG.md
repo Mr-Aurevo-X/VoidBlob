@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- About shows the project's new address: github.com/MrAurevo/VoidBlob.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.4.1
 
 - The author's name is now shown as Mr-Aurevo.
